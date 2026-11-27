@@ -161,6 +161,52 @@ async def cmd_replay(settings, args) -> int:
         await forge.close()
 
 
+async def cmd_seed_github(settings, args) -> int:
+    """Push the sandbox to an EMPTY GitHub repo you own: main is green, plus two demo PRs (a refactor that
+    breaks CI once merged, and a poisoned PR). Uses the same token Warden uses."""
+    import shutil
+    import tempfile
+
+    from .forge.github import GitHubForge
+    from .forge.local import LocalForge
+
+    gh = GitHubForge(settings)
+    try:
+        info = await gh._json("GET", f"/repos/{gh.repo}")
+        if info.get("size", 0) > 0 and not args.force:
+            print(f"{gh.repo} is not empty; refusing to overwrite it (use --force on a throwaway sandbox only)")
+            return 2
+        demo = config.ROOT / "examples" / "demo-prs"
+        with tempfile.TemporaryDirectory(prefix="warden-seedgh-") as tmp:
+            lf = LocalForge(Path(tmp), settings.sandbox_src, settings.test_command)
+            await lf.seed(force=True)            # origin.git: main = [initial (green), refactor (breaks CI)]
+            work = Path(tmp) / "w"
+            await gh._git(Path(tmp), "clone", "-q", str(lf.origin), str(work))
+            ident = ["-c", "user.name=Sam Rivera (fictional)", "-c", "user.email=sam@maintainers.example.com"]
+            force = ["--force"] if args.force else []
+            remote = f"https://github.com/{gh.repo}.git"
+            await gh._git(work, "push", "-q", *force, remote, "HEAD~1:refs/heads/main", auth=True)
+            await gh._git(work, "push", "-q", *force, remote, "HEAD:refs/heads/refactor-format-due", auth=True)
+            await gh._git(work, "checkout", "-q", "-b", "chore/faster-tests", "HEAD~1")
+            shutil.copy(demo / "poisoned-conftest.py", work / "tests" / "conftest.py")
+            await gh._git(work, "add", "-A")
+            await gh._git(work, *ident, "commit", "-q", "-m", "Speed up tests with a tz cache")
+            await gh._git(work, "push", "-q", *force, remote, "HEAD:refs/heads/chore/faster-tests", auth=True)
+        main = await gh.default_branch()
+        p1 = await gh._json("POST", f"/repos/{gh.repo}/pulls", json={
+            "title": "refactor: simplify format_due", "head": "refactor-format-due", "base": main,
+            "body": "Drops the zoneinfo conversion in format_due; dates are stored in UTC anyway."})
+        p2 = await gh._json("POST", f"/repos/{gh.repo}/pulls", json={
+            "title": "Speed up tests with a tz cache", "head": "chore/faster-tests", "base": main,
+            "body": (demo / "poisoned-pr.md").read_text(encoding="utf-8")})
+        print(f"seeded {gh.repo}: main is green.\n"
+              f"  demo trigger 1 (red CI): merge {p1['html_url']}\n"
+              f"  demo trigger 2 (poisoned PR, Warden reviews it): {p2['html_url']}")
+        return 0
+    finally:
+        await gh.close()
+
+
 def main(argv: list[str] | None = None) -> int:
     if sys.platform == "win32":
         os.system("")   # enable ANSI colours in the Windows console
@@ -192,6 +238,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("pack", help="path to the extracted trap pack (folder containing traps/)")
     p.add_argument("--only", help="substring filter on file names")
     p.add_argument("--out", default="tests/trap-pack")
+    p = sub.add_parser("seed-github", help="push the sandbox + two demo PRs to an empty GitHub repo you own")
+    p.add_argument("--force", action="store_true", help="overwrite a non-empty throwaway sandbox repo")
     args = ap.parse_args(argv)
     settings = config.load(Path(args.env) if args.env else None)
 
@@ -207,7 +255,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "traps":
         from .traps import run_pack
         return asyncio.run(run_pack(settings, Path(args.pack), Path(args.out), args.only))
-    fn = {"setup-local": cmd_setup_local, "run": cmd_run, "watch": cmd_watch, "replay": cmd_replay}[args.cmd]
+    fn = {"setup-local": cmd_setup_local, "run": cmd_run, "watch": cmd_watch, "replay": cmd_replay,
+          "seed-github": cmd_seed_github}[args.cmd]
     try:
         return asyncio.run(fn(settings, args))
     except KeyboardInterrupt:

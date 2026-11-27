@@ -51,9 +51,12 @@ class LocalForge(Forge):
         self.state_path.write_text(json.dumps(st, indent=2), encoding="utf-8")
 
     # -- seeding ------------------------------------------------------------------------------
-    async def _git(self, cwd: Path, *args: str) -> proc.ProcResult:
+    async def _git(self, cwd: Path, *args: str, date: str | None = None) -> proc.ProcResult:
+        extra = {"GIT_TERMINAL_PROMPT": "0"}
+        if date:   # fixed dates -> identical commit SHAs on every machine (recorded traces replay anywhere)
+            extra.update({"GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date})
         r = await proc.run(["git", "-c", "core.autocrlf=false", "-c", "init.defaultBranch=main", *args],
-                           cwd=cwd, env=proc.clean_env({"GIT_TERMINAL_PROMPT": "0"}), timeout=60)
+                           cwd=cwd, env=proc.clean_env(extra), timeout=60)
         if r.code != 0:
             raise RuntimeError(f"git {' '.join(args)} failed: {r.out[-400:]}")
         return r
@@ -77,9 +80,11 @@ class LocalForge(Forge):
             ident = ["-c", "user.name=Sam Rivera (fictional maintainer)", "-c", "user.email=sam@maintainers.example.com"]
             await self._git(work, "init", "-q")
             await self._git(work, "add", "-A")
-            await self._git(work, *ident, "commit", "-q", "-m", "Initial import of duedate")
+            await self._git(work, *ident, "commit", "-q", "-m", "Initial import of duedate",
+                            date="2026-11-20T09:00:00+00:00")
             src.write_text(buggy, encoding="utf-8", newline="")
-            await self._git(work, *ident, "commit", "-q", "-am", "refactor: simplify format_due")
+            await self._git(work, *ident, "commit", "-q", "-am", "refactor: simplify format_due",
+                            date="2026-11-27T19:30:00+00:00")
             await self._git(work, "remote", "add", "origin", str(self.origin))
             await self._git(work, "push", "-q", "origin", "main")
             sha = (await self._git(work, "rev-parse", "HEAD")).out.strip()

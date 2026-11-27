@@ -1,0 +1,2 @@
+track = "Developer Workflow"
+pitch = "Warden fixes red CI, reviews incoming PRs and handles small issues unattended, and it cannot merge, approve, leak a secret or weaken a test, because those actions do not exist in its tool layer."
