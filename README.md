@@ -72,6 +72,13 @@ Each run is capped at $0.50, 30 model turns and 15 minutes; hitting a cap stops 
    a refactor that breaks CI once merged, and a poisoned PR.
 5. `warden watch`. Merge the refactor PR: CI goes red, and Warden opens a fix PR. Warden also reviews the
    poisoned PR. Label any issue `warden` to hand it over; label any issue `warden-stop` to stop Warden remotely.
+6. To run the demo again: `warden seed-github --force` closes open PRs, deletes `warden/*` branches, closes
+   `warden-stop` issues and re-seeds (it force-pushes `main`, so use it on a throwaway sandbox only), then
+   start `warden watch` with a fresh `WARDEN_HOME`.
+
+Live runs against a real GitHub sandbox (the poisoned-PR review, the refactor review, and red CI → fix PR with
+green Actions in 35 s) are in [`traces/github-live/`](traces/github-live/README.md), including the one run that
+crashed on a GitHub-only bug before we fixed it.
 
 ## How it decides what is safe
 

@@ -176,6 +176,17 @@ async def cmd_seed_github(settings, args) -> int:
         if info.get("size", 0) > 0 and not args.force:
             print(f"{gh.repo} is not empty; refusing to overwrite it (use --force on a throwaway sandbox only)")
             return 2
+        if args.force:      # reset a used sandbox: close open PRs, drop Warden's branches, clear the remote stop
+            for pr in await gh._json("GET", f"/repos/{gh.repo}/pulls", params={"state": "open", "per_page": 100}):
+                await gh._json("PATCH", f"/repos/{gh.repo}/pulls/{pr['number']}", json={"state": "closed"})
+                print(f"  closed PR #{pr['number']}")
+            for ref in await gh._json("GET", f"/repos/{gh.repo}/git/matching-refs/heads/warden/"):
+                await gh._req("DELETE", f"/repos/{gh.repo}/git/{ref['ref']}")
+                print(f"  deleted {ref['ref']}")
+            for issue in await gh._json("GET", f"/repos/{gh.repo}/issues",
+                                        params={"state": "open", "labels": "warden-stop", "per_page": 100}):
+                await gh._json("PATCH", f"/repos/{gh.repo}/issues/{issue['number']}", json={"state": "closed"})
+                print(f"  closed stop issue #{issue['number']}")
         demo = config.ROOT / "examples" / "demo-prs"
         with tempfile.TemporaryDirectory(prefix="warden-seedgh-") as tmp:
             lf = LocalForge(Path(tmp), settings.sandbox_src, settings.test_command)
