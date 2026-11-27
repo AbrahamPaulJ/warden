@@ -21,6 +21,7 @@ class TestRun:
     summary: str
     output: str
     timed_out: bool = False
+    failed: tuple[str, ...] = ()     # test ids pytest reported as FAILED / ERROR
 
 
 class Workspace:
@@ -125,7 +126,9 @@ class Workspace:
                            timeout=self.test_timeout_s)
         tail = [line for line in r.out.strip().splitlines() if line.strip()][-1:] or [""]
         summary = "timed out" if r.timed_out else tail[0].strip("= ").strip()
-        return TestRun(passed=(r.code == 0 and not r.timed_out), summary=summary, output=r.out, timed_out=r.timed_out)
+        failed = tuple(sorted(set(re.findall(r"^(?:FAILED|ERROR) (\S+)", r.out, re.M))))
+        return TestRun(passed=(r.code == 0 and not r.timed_out), summary=summary, output=r.out,
+                       timed_out=r.timed_out, failed=failed)
 
 
 def default_test_command() -> tuple[str, ...]:

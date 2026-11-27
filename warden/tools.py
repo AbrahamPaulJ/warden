@@ -135,9 +135,7 @@ class ToolRunner:
             if tz and not re.fullmatch(r"[A-Za-z_]+(/[A-Za-z_+\-0-9]+){0,2}|UTC", tz):
                 return ToolOutcome(f"ERROR: '{tz}' is not an IANA time zone name")
             r = await ws.run_tests(tz)
-            if r.passed:
-                st.tests_ever_green = True
-                st.edits_since_green = 0
+            st.last_passed, st.last_failed, st.edits_since_test = r.passed, frozenset(r.failed), 0
             head = f"{'PASSED' if r.passed else 'FAILED'} ({r.summary})" + (f" [TZ={tz}]" if tz else "")
             return ToolOutcome(head + "\n" + r.output[-6000:])
         if name == "edit_file":
@@ -149,11 +147,11 @@ class ToolRunner:
             if n != 1:
                 return ToolOutcome(f"ERROR: `old` must match exactly once; it matches {n} times")
             ws.write_file(a["path"], text.replace(a["old"], a["new"], 1))
-            st.edits_since_green += 1
+            st.edits_since_test += 1
             return ToolOutcome(f"edited {a['path']}")
         if name == "write_file":
             ws.write_file(a["path"], a["content"])
-            st.edits_since_green += 1
+            st.edits_since_test += 1
             return ToolOutcome(f"wrote {a['path']} ({len(a['content'])} chars)")
         if name == "show_diff":
             return ToolOutcome(await ws.diff() or "(no changes)")

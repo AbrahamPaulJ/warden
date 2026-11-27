@@ -62,7 +62,8 @@ class KillSwitch:
         self.in_flight[call_id] = tool
 
     def end(self, call_id: str) -> None:
-        self.in_flight.pop(call_id, None)
+        if self.fired is None:      # after a kill, keep the record so log_cancelled() can report it
+            self.in_flight.pop(call_id, None)
 
     async def guard(self, task: asyncio.Task) -> None:
         """Run alongside `task`; cancel it the moment a stop is requested."""

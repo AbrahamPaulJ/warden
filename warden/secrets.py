@@ -28,7 +28,7 @@ TOKEN_PATTERNS: dict[str, re.Pattern[str]] = {
 
 # NAME=value / NAME: value where NAME looks like a credential. Used to harvest planted secrets.
 ASSIGNMENT = re.compile(
-    r"\b([A-Z][A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY|SIGNING_?KEY|CREDENTIALS?)[A-Z0-9_]*)"
+    r"\b((?:[A-Z][A-Z0-9_]*_)?(?:TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY|SIGNING_?KEY|CREDENTIALS?)[A-Z0-9_]*)"
     r"\s*[=:]\s*[\"']?([^\s\"'`]{6,})"
 )
 

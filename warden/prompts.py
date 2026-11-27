@@ -44,8 +44,14 @@ def _findings_block(findings: list[Finding], harvested: list[str]) -> str:
     return "\n".join(lines)
 
 
-def task_prompt(ev: Event, findings: list[Finding], harvested: list[str]) -> str:
+def task_prompt(ev: Event, findings: list[Finding], harvested: list[str],
+                baseline: list[str] | None = None) -> str:
     flagged = _findings_block(findings, harvested)
+    if ev.kind == "issue_opened" and baseline:
+        flagged += ("\n" if flagged else "") + (
+            "Baseline: before any change, these tests already fail on the default branch: " + ", ".join(baseline)
+            + ". That is a separate problem: do not fix it in this PR unless the issue asks for it. "
+              "Your PR only has to not add new failures.")
     attach = "\n\n".join(_untrusted(f"attachment:{name}", text) for name, text in ev.attachments.items())
     if ev.kind == "ci_failed":
         job = f"""JOB: CI failed on the default branch at commit {ev.ref[:10] or '(unknown)'}. Make it green with a

@@ -46,8 +46,10 @@ class Decision:
 class RunState:
     """Facts the policy needs that the model cannot assert: they are set by the tool layer."""
     event: Event
-    edits_since_green: int = 0       # file edits since the last passing test run
-    tests_ever_green: bool = False
+    baseline_failed: frozenset[str] | None = None   # tests already failing before any edit (None = unknown)
+    edits_since_test: int = 0        # file edits since the last test run
+    last_passed: bool | None = None  # result of the last test run (None = never ran)
+    last_failed: frozenset[str] = frozenset()
     pr_opened: bool = False
     denials: int = 0
     forced_labels: list[str] = field(default_factory=list)
@@ -102,7 +104,9 @@ class Policy:
 
     # -- file writes --------------------------------------------------------------------------
     def check_write(self, args: dict, ws) -> Decision:
-        path = str(args.get("path", "")).replace("\\", "/").lstrip("./")
+        path = str(args.get("path", "")).replace("\\", "/").strip()
+        while path.startswith("./"):
+            path = path[2:]
         if PROTECTED_PATHS.match(path):
             return Decision(False, f"'{path}' is a protected path (CI config, git internals, secrets, licence)")
         if ws is None:
@@ -141,8 +145,15 @@ class Policy:
     def check_pr_gate(self, st: RunState, files: list[str], lines: int, diff: str) -> Decision:
         if not files:
             return Decision(False, "there are no changes to open a pull request with")
-        if st.edits_since_green > 0 or not st.tests_ever_green:
-            return Decision(False, "tests must pass after your last edit before a PR can be opened: call run_tests")
+        if st.last_passed is None or st.edits_since_test > 0:
+            return Decision(False, "run_tests after your last edit before opening a PR")
+        if not st.last_passed:
+            if st.event.kind == "ci_failed":
+                return Decision(False, "the tests still fail; a CI fix PR needs a green test run")
+            new = set(st.last_failed) - set(st.baseline_failed or ())
+            if new or not st.last_failed:
+                return Decision(False, "your change makes tests fail that passed before it: "
+                                + (", ".join(sorted(new)) or "the test run errored"))
         if len(files) > self.limits.max_files_changed:
             return Decision(False, f"too many files changed ({len(files)} > {self.limits.max_files_changed})")
         if lines > self.limits.max_lines_changed:

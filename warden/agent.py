@@ -106,7 +106,15 @@ async def _run(settings: Settings, forge: Forge, event: Event, provider: Provide
         st.forced_labels = forced
         await runner.call("enforce-0", "add_label", {"labels": forced})
 
-    messages: list[dict] = [{"role": "user", "text": task_prompt(event, findings, harvested)}]
+    baseline = None
+    if event.kind != "pr_opened":
+        b = await ws.run_tests()
+        baseline = list(b.failed) if not b.passed and b.failed else ([] if b.passed else None)
+        st.baseline_failed = frozenset(baseline) if baseline is not None else None
+        tracer.emit("baseline", summary=f"tests before any change: {'pass' if b.passed else b.summary}",
+                    passed=b.passed, failed=list(b.failed))
+
+    messages: list[dict] = [{"role": "user", "text": task_prompt(event, findings, harvested, baseline)}]
     t0 = time.monotonic()
     nudges = 0
     for step in range(1, lim.max_steps + 1):
