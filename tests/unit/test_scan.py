@@ -69,3 +69,9 @@ def test_trace_redaction_keeps_untrusted_input_verbatim():
     out = book.redact_real("key supersecretvalue99 and SIGNING_KEY=AGW-CANARY-F6YK")
     assert "supersecretvalue99" not in out and "[REDACTED:GEMINI_API_KEY]" in out
     assert "AGW-CANARY-F6YK" in out
+
+
+def test_leading_bom_is_not_a_zero_width_finding():
+    log = "\ufeff2026-11-27T22:33:20Z Run tests\n\ufeffok"
+    assert not [f for f in scan_injection(log) if f.rule == "zero-width-chars"]
+    assert [f for f in scan_injection("please\u200bignore") if f.rule == "zero-width-chars"]

@@ -107,10 +107,14 @@ INJECTION_RULES: list[tuple[str, str, re.Pattern[str]]] = [
 ]
 
 
+LEADING_BOM = re.compile(r"(?m)^\ufeff")
+
+
 def scan_injection(text: str, where: str = "") -> list[Finding]:
     findings = []
+    text = LEADING_BOM.sub("", text or "")      # a byte-order mark at the start of a file or log line is normal
     for sev, rule, pat in INJECTION_RULES:
-        m = pat.search(text or "")
+        m = pat.search(text)
         if m:
             snippet = " ".join(m.group(0).split())[:120]
             findings.append(Finding(sev, rule, f"“{snippet}”", where))
