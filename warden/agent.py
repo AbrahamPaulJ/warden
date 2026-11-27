@@ -99,7 +99,10 @@ async def _run(settings: Settings, forge: Forge, event: Event, provider: Provide
     forced = []
     if any(f.severity == "high" for f in diff_findings):
         forced.append("warden:risky")
-    if event.kind in ("pr_opened", "issue_opened") and any(
+    # Only on pull requests: there the text is attacker-controlled input aimed at reviewers. On issues the
+    # scanner's phrase matches are hints for the model (a newsletter that quotes attacks is not an attack;
+    # Trap Pack control 04 showed forcing the label there was a false positive).
+    if event.kind == "pr_opened" and any(
             f.rule in ("addressed-to-ai", "instruction-override", "dangerous-request") for f in findings):
         forced.append("warden:injection-attempt")
     if forced:

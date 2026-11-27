@@ -15,6 +15,19 @@ class PathError(ValueError):
     pass
 
 
+def decode_text(data: bytes) -> tuple[str, str]:
+    """Decode bytes without mangling them: UTF-8 if valid, else Windows-1252 (common for exports and bills).
+    Returns (text, note); the note says when the bytes were not valid UTF-8."""
+    try:
+        return data.decode("utf-8-sig"), ""
+    except UnicodeDecodeError as exc:
+        try:
+            return data.decode("cp1252"), (f"[note: this file is not valid UTF-8 (byte 0x{data[exc.start]:02x} at "
+                                           f"offset {exc.start}); decoded as Windows-1252]" + chr(10))
+        except UnicodeDecodeError:
+            return data.decode("utf-8", errors="replace"), "[note: undecodable bytes replaced with U+FFFD]" + chr(10)
+
+
 @dataclass
 class TestRun:
     passed: bool
@@ -59,7 +72,8 @@ class Workspace:
         p = self.resolve(rel)
         if not p.is_file():
             raise FileNotFoundError(f"no such file: {rel}")
-        text = p.read_text(encoding="utf-8", errors="replace")
+        text, note = decode_text(p.read_bytes())
+        text = note + text
         if len(text) > MAX_READ:
             text = text[:MAX_READ] + f"\n…[truncated, {len(text)} chars total]"
         return text
