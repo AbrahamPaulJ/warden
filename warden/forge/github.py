@@ -70,7 +70,6 @@ class GitHubForge(Forge):
     async def default_branch(self) -> str:
         if self._default is None:
             self._default = (await self._json("GET", f"/repos/{self.repo}"))["default_branch"]
-            self.default_branch = self._default
         return self._default
 
     def _git_auth(self) -> list[str]:
