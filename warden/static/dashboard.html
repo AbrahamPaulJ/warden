@@ -106,7 +106,7 @@ function add(r) {
   if (r.kind === "tool.call") { tools++; $("s-tools").textContent = tools; $("now").textContent = "Current: " + summary(r); }
   if (r.kind === "llm.request") $("now").textContent = "Current: waiting for the model (step " + r.step + ")";
   if (r.kind === "policy.deny") { denied++; $("s-denied").textContent = denied; }
-  if (r.kind === "run.end") { $("outcome").innerHTML = `<b>${esc(r.outcome)}</b>: ${esc(r.summary)}`; $("now").textContent = "Current: finished"; refreshStatus(); loadRuns(); }
+  if (r.kind === "run.end") { setState(r.outcome === "killed" ? "stopped" : "idle"); $("outcome").innerHTML = `<b>${esc(r.outcome)}</b>: ${esc(r.summary)}`; $("now").textContent = "Current: finished"; refreshStatus(); loadRuns(); }
   $("s-time").textContent = (r.t ?? 0).toFixed(0) + "s";
   $("s-cost").textContent = "$" + (r.cost_usd ?? 0).toFixed(4);
   const row = document.createElement("div");
