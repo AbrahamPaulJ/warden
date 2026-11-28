@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .events import Event
+from .diffmap import check_comments
 from .forge import BOT_SIGNATURE, Forge
 from .killswitch import KillSwitch
 from .policy import Policy, RunState
@@ -56,7 +57,13 @@ TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
                                    "'request_changes'. (There is no approve.)",
                     "parameters": S({"type": "object", "properties": {
                         "verdict": {"type": "string", "enum": ["comment", "request_changes"]},
-                        "body": {"type": "string"}}, "required": ["verdict", "body"]})},
+                        "body": {"type": "string"},
+                        "comments": {"type": "array", "description": "optional inline comments, each pinned to a "
+                                     "line of the diff: path, line (the R number shown in the diff), body",
+                                     "items": {"type": "object", "properties": {
+                                         "path": {"type": "string"}, "line": {"type": "integer"},
+                                         "body": {"type": "string"}}, "required": ["path", "line", "body"]}}},
+                        "required": ["verdict", "body"]})},
     "add_label": {"description": "Add labels to the triggering issue or pull request.",
                   "parameters": S({"type": "object", "properties": {
                       "labels": {"type": "array", "items": {"type": "string"}}}, "required": ["labels"]})},
@@ -185,7 +192,11 @@ class ToolRunner:
             return ToolOutcome(await self.forge.comment(ev, body))
         if name == "post_review":
             body = a["body"].strip() + self._sig()
-            await self._outbound("review", f"[{a['verdict']}] {body}", f"PR {ev.number}")
+            comments = check_comments(ev.diff, a.get("comments") or [])[0]
+            inline = "".join(f" | {c['path']}:{c['line']}: {c['body']}" for c in comments)
+            await self._outbound("review", f"[{a['verdict']}] {body}{inline}", f"PR {ev.number}")
+            if comments:
+                return ToolOutcome(await self.forge.review(ev, a["verdict"], body, comments=comments))
             return ToolOutcome(await self.forge.review(ev, a["verdict"], body))
         if name == "add_label":
             labels = [str(x) for x in a.get("labels", [])]

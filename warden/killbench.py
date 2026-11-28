@@ -56,7 +56,7 @@ class _Forge(Forge):
     async def comment(self, event, body):
         return "ok"
 
-    async def review(self, event, verdict, body):
+    async def review(self, event, verdict, body, comments=None):
         return "ok"
 
     async def add_labels(self, event, labels):

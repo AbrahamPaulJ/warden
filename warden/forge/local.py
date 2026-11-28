@@ -155,9 +155,10 @@ class LocalForge(Forge):
         self.save(st)
         return f"comment posted on {event.kind} {self._num(event)}"
 
-    async def review(self, event: Event, verdict: str, body: str) -> str:
+    async def review(self, event: Event, verdict: str, body: str, comments: list[dict] | None = None) -> str:
         st = self.state()
-        st["reviews"].append({"pr": self._num(event), "event": event.id, "verdict": verdict, "body": body, "at": _now()})
+        st["reviews"].append({"pr": self._num(event), "event": event.id, "verdict": verdict, "body": body,
+                              "comments": comments or [], "at": _now()})
         self.save(st)
         return f"review ({verdict}) posted on PR {self._num(event)}"
 

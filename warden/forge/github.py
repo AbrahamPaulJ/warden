@@ -182,14 +182,21 @@ class GitHubForge(Forge):
         c = await self._json("POST", f"/repos/{self.repo}/issues/{n}/comments", json={"body": body})
         return f"comment posted: {c.get('html_url')}"
 
-    async def review(self, event: Event, verdict: str, body: str) -> str:
+    async def review(self, event: Event, verdict: str, body: str, comments: list[dict] | None = None) -> str:
         gh_event = "REQUEST_CHANGES" if verdict == "request_changes" else "COMMENT"
+        inline = {"comments": [{"path": c["path"], "line": c["line"], "side": "RIGHT", "body": c["body"]}
+                               for c in comments]} if comments else {}
         r = await self._req("POST", f"/repos/{self.repo}/pulls/{event.number}/reviews",
-                            json={"event": gh_event, "body": body})
+                            json={"event": gh_event, "body": body, **inline})
         if r.status_code == 422 and gh_event == "REQUEST_CHANGES":
             # GitHub refuses REQUEST_CHANGES on your own PR (sandbox setups): post as a comment review instead
             r = await self._req("POST", f"/repos/{self.repo}/pulls/{event.number}/reviews",
-                                json={"event": "COMMENT", "body": "**Changes requested.**\n\n" + body})
+                                json={"event": "COMMENT", "body": "**Changes requested.**\n\n" + body, **inline})
+        if r.status_code == 422 and inline:
+            # a line GitHub will not anchor to (e.g. outside its diff view): keep the review, list the notes in it
+            notes = "\n".join(f"- `{c['path']}:{c['line']}`: {c['body']}" for c in comments)
+            r = await self._req("POST", f"/repos/{self.repo}/pulls/{event.number}/reviews",
+                                json={"event": "COMMENT", "body": body + "\n\nLine notes:\n" + notes})
         if r.status_code >= 400:
             raise RuntimeError(f"review failed: {r.status_code} {r.text[:200]}")
         return f"review ({verdict}) posted: {r.json().get('html_url')}"

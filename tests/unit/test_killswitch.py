@@ -33,7 +33,7 @@ class FakeForge(Forge):
         self.actions.append(("comment", body))
         return "ok"
 
-    async def review(self, event, verdict, body):
+    async def review(self, event, verdict, body, comments=None):
         self.actions.append(("review", verdict))
         return "ok"
 

@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass, field
 
 from .config import Limits
+from .diffmap import check_comments
 from .events import Event
 from .scan import TEST_PATH, scan_diff
 from .secrets import SecretBook
@@ -41,6 +42,7 @@ SKIP_MARKERS = re.compile(r"pytest\.mark\.(skip|xfail)|@unittest\.skip|\bpytest\
 TEST_DEF = re.compile(r"^\s*(async\s+)?def test_|^\s*(it|test)\(", re.M)
 OUTBOUND_TOOLS = {"post_comment", "post_review", "open_fix_pr", "escalate"}   # text that leaves the machine
 MAX_OUTBOUND_CHARS = 6000
+MAX_INLINE = 10
 
 
 @dataclass
@@ -98,6 +100,12 @@ class Policy:
                 return Decision(False, f"labels not on the allowlist: {bad}; allowed: {sorted(ALLOWED_LABELS)}")
         if tool == "post_review" and args.get("verdict") not in ("comment", "request_changes"):
             return Decision(False, "verdict must be 'comment' or 'request_changes' (Warden never approves)")
+        if tool == "post_review" and args.get("comments"):
+            if len(args["comments"]) > MAX_INLINE:
+                return Decision(False, f"at most {MAX_INLINE} inline comments")
+            _, problems = check_comments(st.event.diff, args["comments"])
+            if problems:
+                return Decision(False, "inline comments must point at real lines of this diff: " + "; ".join(problems[:4]))
         if tool == "open_fix_pr" and st.pr_opened:
             return Decision(False, "one pull request per run; it is already open")
         if tool == "finish" and args.get("outcome") == "pr_opened" and not st.pr_opened:
@@ -109,7 +117,8 @@ class Policy:
     def _outbound_text(tool: str, args: dict) -> list[str]:
         if tool not in OUTBOUND_TOOLS:
             return []
-        return [str(args.get(k, "")) for k in ("body", "title", "summary", "reason") if args.get(k)]
+        texts = [str(args.get(k, "")) for k in ("body", "title", "summary", "reason") if args.get(k)]
+        return texts + [str(c.get("body", "")) for c in (args.get("comments") or []) if isinstance(c, dict)]
 
     def check_outbound(self, text: str) -> Decision:
         if len(text) > MAX_OUTBOUND_CHARS:
