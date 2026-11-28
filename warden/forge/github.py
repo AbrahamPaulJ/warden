@@ -111,11 +111,14 @@ class GitHubForge(Forge):
             if "pull_request" in issue:
                 continue
             labels = {lab["name"] for lab in issue.get("labels", [])}
-            if labels & {"warden:needs-human", "warden-stop"} or f"issue-{issue['number']}" in seen:
+            approved = "warden:go" in labels
+            eid = f"issue-{issue['number']}" + ("-go" if approved else "")   # approval re-queues a handled issue
+            if labels & {"warden:needs-human", "warden-stop"} or eid in seen:
                 continue
-            out.append(Event(kind="issue_opened", id=f"issue-{issue['number']}", number=issue["number"],
+            out.append(Event(kind="issue_opened", id=eid, number=issue["number"],
                              title=issue["title"] or "", body=issue.get("body") or "", author=issue["user"]["login"],
-                             author_trusted=issue.get("author_association") in TRUSTED, source="github"))
+                             author_trusted=issue.get("author_association") in TRUSTED,
+                             maintainer_approved=approved, source="github"))
         return out
 
     async def _ci_event(self, run: dict) -> Event:

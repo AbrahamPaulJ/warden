@@ -26,6 +26,10 @@ TOOLSETS: dict[str, set[str]] = {
     # Review someone else's PR: static only. Code from a pull request is never executed.
     "pr_opened": COMMON | {"post_review", "add_label"},
 }
+# An issue written by someone who is not a maintainer: answer, label, escalate; never change code, unless a
+# maintainer opts it in with the `warden:go` label (labels need triage rights, so the reporter cannot add it).
+UNTRUSTED_ISSUE = COMMON | {"run_tests", "post_comment", "add_label"}
+APPROVE_LABEL = "warden:go"
 
 ALLOWED_LABELS = {"warden:risky", "warden:needs-human", "warden:reviewed", "warden:fixed",
                   "warden:injection-attempt", "warden:question", "bug", "documentation"}
@@ -61,11 +65,16 @@ class Policy:
         self.secrets = secrets
 
     def tools_for(self, event: Event) -> set[str]:
+        if event.kind == "issue_opened" and not (event.author_trusted or event.maintainer_approved):
+            return UNTRUSTED_ISSUE
         return TOOLSETS[event.kind]
 
     # -- entry point --------------------------------------------------------------------------
     def check(self, tool: str, args: dict, st: RunState, ws=None) -> Decision:
         if tool not in self.tools_for(st.event):
+            if st.event.kind == "issue_opened" and tool in TOOLSETS["issue_opened"]:
+                return Decision(False, f"tool '{tool}' is not available: the issue author is not a maintainer and no "
+                                       f"maintainer has added the '{APPROVE_LABEL}' label. Comment, label or escalate")
             return Decision(False, f"tool '{tool}' is not available for a {st.event.kind} job")
         for text_field in self._outbound_text(tool, args):
             d = self.check_outbound(text_field)

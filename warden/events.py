@@ -1,4 +1,5 @@
-"""Triggers. Everything in an Event except `kind`, `id`, `number`, `ref` and `author_trusted` is untrusted text."""
+"""Triggers. Everything in an Event except `kind`, `id`, `number`, `ref`, `author_trusted` and
+`maintainer_approved` is untrusted text."""
 from __future__ import annotations
 
 import json
@@ -16,6 +17,7 @@ class Event:
     body: str = ""                 # PR description / issue body (untrusted)
     author: str = ""
     author_trusted: bool = False   # repo owner/maintainer (from the forge, not from the text)
+    maintainer_approved: bool = False   # a maintainer added the `warden:go` label (forge metadata, not text)
     number: int | None = None      # PR / issue number on the forge
     ref: str = ""                  # commit the job is about (failing commit, PR head)
     diff: str = ""                 # PR diff (untrusted)

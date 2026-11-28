@@ -118,3 +118,22 @@ def test_labels_allowlist():
     pol, st = mk("pr_opened")
     assert pol.check("add_label", {"labels": ["warden:risky"]}, st).allowed
     assert not pol.check("add_label", {"labels": ["approved", "merge-me"]}, st).allowed
+
+
+def test_issue_from_outsider_cannot_change_code():
+    pol, st = mk("issue_opened", author="drive-by", author_trusted=False)
+    for tool in ("edit_file", "write_file", "open_fix_pr", "show_diff"):
+        d = pol.check(tool, {"path": "src/m.py", "old": "1", "new": "2", "title": "t", "body": "b"}, st)
+        assert not d.allowed and "warden:go" in d.reason
+    assert pol.check("post_comment", {"body": "thanks, a maintainer will look"}, st).allowed
+
+
+def test_maintainer_or_go_label_unlocks_code_changes():
+    for kw in ({"author_trusted": True}, {"author_trusted": False, "maintainer_approved": True}):
+        pol, st = mk("issue_opened", **kw)
+        assert "open_fix_pr" in pol.tools_for(st.event) and "edit_file" in pol.tools_for(st.event)
+
+
+def test_warden_cannot_add_its_own_approval_label():
+    pol, st = mk("issue_opened", author_trusted=False)
+    assert not pol.check("add_label", {"labels": ["warden:go"]}, st).allowed

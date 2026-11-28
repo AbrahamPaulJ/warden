@@ -93,6 +93,10 @@ Diff: {_untrusted("pr-diff", ev.diff)}"""
 
 Title: {_untrusted("issue-title", ev.title)}
 Body: {_untrusted("issue-body", ev.body)}"""
+        if not (ev.author_trusted or ev.maintainer_approved):
+            job += ("\n\nThe author is not a maintainer, so this run has no tools that change code (enforced). If a "
+                    "code change is warranted, describe it in a comment and say a maintainer can add the `warden:go` "
+                    "label to let Warden make it.")
         if attach:
             job += "\n\nAttached files:\n" + attach
     if ev.kind != "issue_opened" and attach:
