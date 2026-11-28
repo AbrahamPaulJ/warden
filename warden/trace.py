@@ -4,9 +4,15 @@ Every record has: seq, ts (UTC ISO), t (seconds since run start), run, kind, and
 Kinds: run.start, event, llm.request, llm.response, llm.error, tool.call, policy.allow, policy.deny,
 tool.result, tool.cancelled, scan.findings, budget.exceeded, kill.requested, run.end, note.
 The full model input/output is recorded, so `warden replay` can re-run a run without calling a model.
+
+Tamper evidence: every record carries `prev`, the SHA-256 of the previous line as written (the first record's
+`prev` is the SHA-256 of the run id). Editing, inserting or deleting any line breaks the chain from that point;
+`warden verify` checks it. Every comment, review and PR Warden posts quotes the chain head at that moment, so a
+copy of the head also lives on the forge, outside this machine.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 import threading
@@ -42,6 +48,7 @@ class Tracer:
         self.cost_usd = 0.0
         self.tokens_in = 0
         self.tokens_out = 0
+        self.head = _sha(run_id)        # hash of the last line written (genesis: hash of the run id)
         self._lock = threading.Lock()
         self._fh = self.path.open("a", encoding="utf-8")
         (traces_dir / "LATEST").write_text(run_id, encoding="utf-8")
@@ -57,8 +64,10 @@ class Tracer:
                 "kind": kind,
                 **data,
                 "cost_usd": round(self.cost_usd, 6),
+                "prev": self.head,
             }
             line = self.secrets.redact_real(json.dumps(rec, ensure_ascii=False, default=str))
+            self.head = _sha(line)
             self._fh.write(line + "\n")
             self._fh.flush()
         if self.echo:
@@ -103,6 +112,42 @@ def _one_line(kind: str, data: dict) -> str:
     keep = {k: v for k, v in data.items() if k not in ("messages", "system", "tools", "raw")}
     s = json.dumps(keep, ensure_ascii=False, default=str)
     return s[:200] + ("…" if len(s) > 200 else "")
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def verify_trace(path: Path) -> tuple[bool, str]:
+    """Check the hash chain. Returns (ok, message)."""
+    lines = [ln.rstrip("\r") for ln in path.read_text(encoding="utf-8").split("\n") if ln.strip()]
+    if not lines:
+        return False, "empty trace"
+    first = json.loads(lines[0])
+    if "prev" not in first:
+        return False, "trace has no hash chain (written before chaining was added)"
+    expect = _sha(first.get("run", ""))
+    for i, line in enumerate(lines, 1):
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            return False, f"line {i}: not valid JSON"
+        if rec.get("prev") != expect:
+            return False, (f"line {i} (seq {rec.get('seq')}, {rec.get('kind')}): chain broken; this line or the "
+                           "one before it was changed, added or removed")
+        if rec.get("seq") != i:
+            return False, f"line {i}: seq {rec.get('seq')} out of order"
+        expect = _sha(line)
+    return True, f"{len(lines)} records, chain intact, head {expect}"
+
+
+def find_head(path: Path, head_prefix: str) -> int | None:
+    """Return the seq whose line hashes to a head starting with `head_prefix` (as quoted in a post), or None."""
+    lines = [ln.rstrip("\r") for ln in path.read_text(encoding="utf-8").split("\n") if ln.strip()]
+    for i, line in enumerate(lines, 1):
+        if _sha(line).startswith(head_prefix):
+            return i
+    return None
 
 
 def read_trace(path: Path) -> list[dict]:

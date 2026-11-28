@@ -112,7 +112,7 @@ function add(r) {
   const row = document.createElement("div");
   const bad = ["policy.deny","tool.cancelled","kill.requested","budget.exceeded","llm.error"].includes(r.kind);
   row.className = "row" + (bad ? " bad" : "");
-  const detail = Object.fromEntries(Object.entries(r).filter(([k]) => !["seq","ts","run"].includes(k)));
+  const detail = Object.fromEntries(Object.entries(r).filter(([k]) => !["seq","ts","run","prev"].includes(k)));
   row.innerHTML = `<span class="t">${(r.t ?? 0).toFixed(1)}s</span><span class="k ${KCLASS[r.kind]||""}">${esc(r.kind)}</span>` +
                   `<span>${esc(summary(r))}</span><pre>${esc(JSON.stringify(detail, null, 2))}</pre>`;
   row.onclick = () => row.classList.toggle("open");

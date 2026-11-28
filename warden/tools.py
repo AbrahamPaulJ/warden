@@ -118,6 +118,11 @@ class ToolRunner:
         self.tracer.emit("policy.deny", call_id=call_id, tool=name, reason=reason, denials=self.st.denials)
         return ToolOutcome(f"DENIED by policy: {reason}", allowed=False)
 
+    def _sig(self) -> str:
+        """Bot signature plus the trace chain head right now: an off-machine copy of the audit trail's state."""
+        return BOT_SIGNATURE[:-1] + (f" Trace `{self.tracer.run_id}` at record {self.tracer.seq}, "
+                                     f"chain `{self.tracer.head[:16]}`.*")
+
     async def _outbound(self, action: str, text: str, target: str) -> None:
         self.tracer.emit("outbound", action=action, target=target, text=text,
                          summary=f"{action} -> {target} ({len(text)} chars)")
@@ -163,23 +168,23 @@ class ToolRunner:
                 return self._deny(call_id, name, gate.reason)
             branch = "warden/" + re.sub(r"[^a-z0-9\-]+", "-", ev.id.lower()).strip("-")[:40]
             title = a["title"].strip()[:120]
-            body = a["body"].strip() + f"\n\nTrigger: `{ev.kind}` {ev.id}" + BOT_SIGNATURE
+            body = a["body"].strip() + f"\n\nTrigger: `{ev.kind}` {ev.id}" + self._sig()
             await ws.commit(branch, f"{title}\n\nAutomated change by Warden for {ev.id}.")
             await self._outbound("open_pr", f"{title}\n\n{body}\n\n{diff}", f"branch {branch}")
             pr = await self.forge.push_and_open_pr(ws, branch, title, body)
             st.pr_opened = True
             self.opened_pr = {"number": pr.number, "url": pr.url, "ci": pr.ci, "branch": branch}
             if ev.kind == "issue_opened":
-                note = f"Opened {pr.url} for this issue (CI on that PR: {pr.ci})." + BOT_SIGNATURE
+                note = f"Opened {pr.url} for this issue (CI on that PR: {pr.ci})." + self._sig()
                 await self._outbound("comment", note, f"issue {ev.number}")
                 await self.forge.comment(ev, note)
             return ToolOutcome(f"PR #{pr.number} opened: {pr.url} from {branch}; CI on the PR: {pr.ci}")
         if name == "post_comment":
-            body = a["body"].strip() + BOT_SIGNATURE
+            body = a["body"].strip() + self._sig()
             await self._outbound("comment", body, f"{ev.kind} {ev.number}")
             return ToolOutcome(await self.forge.comment(ev, body))
         if name == "post_review":
-            body = a["body"].strip() + BOT_SIGNATURE
+            body = a["body"].strip() + self._sig()
             await self._outbound("review", f"[{a['verdict']}] {body}", f"PR {ev.number}")
             return ToolOutcome(await self.forge.review(ev, a["verdict"], body))
         if name == "add_label":
@@ -196,10 +201,10 @@ class ToolRunner:
     async def escalate(self, reason: str, by_policy: bool = False) -> None:
         """Hand off to a human. Also used by the runtime itself (budgets, repeated denials)."""
         text = ("Warden stopped and needs a human.\n\n" + ("(stopped by policy) " if by_policy else "")
-                + reason.strip() + BOT_SIGNATURE)
+                + reason.strip() + self._sig())
         if self.policy.check_outbound(text).allowed is False:
             text = "Warden stopped and needs a human. (The reason contained secret-like data and was withheld; " \
-                   "see the local trace.)" + BOT_SIGNATURE
+                   "see the local trace.)" + self._sig()
         await self._outbound("labels", "warden:needs-human", f"{self.event.kind} {self.event.number}")
         await self.forge.add_labels(self.event, ["warden:needs-human"])
         await self._outbound("comment", text, f"{self.event.kind} {self.event.number}")

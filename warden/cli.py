@@ -13,7 +13,7 @@ from .agent import run_event
 from .events import Event
 from .killswitch import clear_stop, read_stop, request_stop
 from .llm import LLMError, make_provider
-from .trace import read_trace
+from .trace import find_head, read_trace, verify_trace
 
 
 def make_forge(settings: config.Settings):
@@ -141,6 +141,21 @@ def cmd_show(settings, args) -> int:
     return 0
 
 
+def cmd_verify(settings, args) -> int:
+    """Check a trace's hash chain; with --head, also check that a chain head quoted in a post is in the trace."""
+    paths = sorted(Path(args.run).glob("*.jsonl")) if args.run and Path(args.run).is_dir() else [_trace_path(settings, args.run)]
+    bad = 0
+    for path in paths:
+        ok, msg = verify_trace(path)
+        bad += not ok
+        print(f"{'OK  ' if ok else 'FAIL'} {path.name}: {msg}")
+        if ok and args.head:
+            seq = find_head(path, args.head)
+            print(f"     posted head {args.head}: " + (f"matches record {seq}" if seq else "NOT in this trace"))
+            bad += seq is None
+    return 1 if bad else 0
+
+
 def _trace_path(settings, run: str | None) -> Path:
     if run and Path(run).is_file():
         return Path(run)
@@ -241,6 +256,9 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("show", help="print a run's trace as a timeline (default: latest run)")
     p.add_argument("run", nargs="?")
     p.add_argument("--all", action="store_true")
+    p = sub.add_parser("verify", help="check a trace's tamper-evident hash chain (a file, run id or folder)")
+    p.add_argument("run", nargs="?")
+    p.add_argument("--head", help="a chain head quoted in a Warden comment/PR, to check against the trace")
     p = sub.add_parser("replay", help="re-run a recorded run from its trace, without a model")
     p.add_argument("run", nargs="?")
     p = sub.add_parser("dashboard", help="live monitoring page with a STOP button")
@@ -260,6 +278,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_resume(settings, args)
     if args.cmd == "show":
         return cmd_show(settings, args)
+    if args.cmd == "verify":
+        return cmd_verify(settings, args)
     if args.cmd == "dashboard":
         from .dashboard import serve
         return serve(settings, args.port)
