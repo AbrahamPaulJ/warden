@@ -3,6 +3,7 @@ has Claude Code but no API key. Claude Code's own tools and MCP servers are swit
 proposes Warden tool calls as JSON, and Warden's policy layer decides what runs."""
 from __future__ import annotations
 
+import asyncio
 import json
 import shutil
 import tempfile
@@ -77,7 +78,14 @@ class ClaudeCLIProvider(Provider):
                "--system-prompt-file", str(sys_file)]
         last = ""
         for attempt in range(self.retries + 1):
-            r = await proc.run(cmd, cwd=self.tmp, timeout=self.timeout_s, stdin=_render(messages))
+            if attempt:
+                await asyncio.sleep(min(2 ** attempt, 10))      # back off before retrying
+            cmd[0] = shutil.which("claude") or self.exe       # the CLI can move or vanish during an auto-update
+            try:
+                r = await proc.run(cmd, cwd=self.tmp, timeout=self.timeout_s, stdin=_render(messages))
+            except OSError as exc:
+                last = f"could not start the claude CLI: {exc}"
+                continue
             if r.timed_out:
                 last = "claude CLI timed out"
                 continue

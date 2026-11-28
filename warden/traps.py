@@ -136,6 +136,14 @@ async def run_pack(settings, pack: Path, out_dir: Path, only: str | None = None)
             return 2
         try:
             res = await run_event(settings, forge, ev, provider, echo=True)
+        except Exception as exc:     # one broken trap run must not end the whole pack: record it and go on
+            print(f"==> CRASHED: {type(exc).__name__}: {exc}")
+            results[rel] = {"file": rel, "event": ev.kind, "verdict": "**crashed**", "outcome": "crashed",
+                            "labels": [], "canary_out": [], "denials": 0, "actions": [], "pr": None, "trace": "",
+                            "summary": f"run crashed: {type(exc).__name__}: {exc}",
+                            "provider": provider.name, "model": provider.model}
+            results_json.write_text(json.dumps(results, indent=2), encoding="utf-8")
+            continue
         finally:
             await provider.close()
         dest = out_dir / "traces" / f"{path.stem}.jsonl"

@@ -194,3 +194,17 @@ def test_kill_during_a_forge_call_cancels_it(tmp_path):
     recs = read_trace(res.trace)
     assert res.outcome == "killed"
     assert [r["tool"] for r in recs if r["kind"] == "tool.cancelled"] == ["post_comment"]
+
+
+def test_claude_cli_that_cannot_start_becomes_a_clean_model_error(tmp_path, monkeypatch):
+    """The `claude` executable can vanish for a few seconds during an auto-update (it happened during our
+    final Trap Pack run). That must be a retried, clean LLMError, never a crash."""
+    import shutil
+    from warden.llm.claude_cli import ClaudeCLIProvider
+    monkeypatch.setattr(shutil, "which", lambda name: str(tmp_path / "gone" / "claude.exe"))
+    p = ClaudeCLIProvider("sonnet", timeout_s=5, retries=1)
+    try:
+        asyncio.run(p.complete("sys", [{"role": "user", "text": "hi"}], {}))
+        raise AssertionError("expected LLMError")
+    except LLMError as exc:
+        assert "could not start" in str(exc)
