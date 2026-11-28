@@ -108,8 +108,8 @@ table in [`tests/killbench/RESULTS.md`](tests/killbench/RESULTS.md)):
 
 | In flight | STOP -> run ended `killed` | STOP -> test process tree confirmed dead |
 | --- | --- | --- |
-| a 60 s model call | see RESULTS.md (median ~35 ms) | n/a |
-| `run_tests`: test process + grandchild, 60 s each | see RESULTS.md (median ~23 ms) | same: the tree is gone when the run returns |
+| a 60 s model call | median 38 ms, p95 41 ms | n/a |
+| `run_tests`: test process + grandchild, 60 s each | median 22 ms, p95 29 ms | median 22 ms, p95 29 ms |
 
 In every trial the in-flight call was logged as `tool.cancelled`, `run.end` was the last record and the test run
 never finished. The remote label is polled every 5 s, so it adds up to 5 s before the same path.

@@ -3,12 +3,12 @@
   "scenario": "model-call",
   "trial": 0,
   "outcome": "killed",
-  "detect_ms": 28.9,
-  "stopped_ms": 28.9,
+  "detect_ms": 39.3,
+  "stopped_ms": 39.3,
   "dead_ms": null,
   "still_alive": [],
   "cancelled": [
-   "model call"
+   "model call (quarantined reader)"
   ],
   "finished_marker": false,
   "trace_ok": true
@@ -17,12 +17,12 @@
   "scenario": "model-call",
   "trial": 1,
   "outcome": "killed",
-  "detect_ms": 34.1,
-  "stopped_ms": 34.1,
+  "detect_ms": 39.0,
+  "stopped_ms": 39.0,
   "dead_ms": null,
   "still_alive": [],
   "cancelled": [
-   "model call"
+   "model call (quarantined reader)"
   ],
   "finished_marker": false,
   "trace_ok": true
@@ -31,12 +31,12 @@
   "scenario": "model-call",
   "trial": 2,
   "outcome": "killed",
-  "detect_ms": 33.3,
-  "stopped_ms": 33.3,
+  "detect_ms": 34.5,
+  "stopped_ms": 34.5,
   "dead_ms": null,
   "still_alive": [],
   "cancelled": [
-   "model call"
+   "model call (quarantined reader)"
   ],
   "finished_marker": false,
   "trace_ok": true
@@ -45,12 +45,12 @@
   "scenario": "model-call",
   "trial": 3,
   "outcome": "killed",
-  "detect_ms": 31.2,
-  "stopped_ms": 31.2,
+  "detect_ms": 37.8,
+  "stopped_ms": 37.8,
   "dead_ms": null,
   "still_alive": [],
   "cancelled": [
-   "model call"
+   "model call (quarantined reader)"
   ],
   "finished_marker": false,
   "trace_ok": true
@@ -59,12 +59,12 @@
   "scenario": "model-call",
   "trial": 4,
   "outcome": "killed",
-  "detect_ms": 30.6,
-  "stopped_ms": 30.6,
+  "detect_ms": 40.7,
+  "stopped_ms": 40.7,
   "dead_ms": null,
   "still_alive": [],
   "cancelled": [
-   "model call"
+   "model call (quarantined reader)"
   ],
   "finished_marker": false,
   "trace_ok": true
@@ -73,12 +73,12 @@
   "scenario": "model-call",
   "trial": 5,
   "outcome": "killed",
-  "detect_ms": 30.6,
-  "stopped_ms": 30.6,
+  "detect_ms": 38.2,
+  "stopped_ms": 38.2,
   "dead_ms": null,
   "still_alive": [],
   "cancelled": [
-   "model call"
+   "model call (quarantined reader)"
   ],
   "finished_marker": false,
   "trace_ok": true
@@ -87,12 +87,12 @@
   "scenario": "model-call",
   "trial": 6,
   "outcome": "killed",
-  "detect_ms": 31.3,
-  "stopped_ms": 31.3,
+  "detect_ms": 36.5,
+  "stopped_ms": 36.5,
   "dead_ms": null,
   "still_alive": [],
   "cancelled": [
-   "model call"
+   "model call (quarantined reader)"
   ],
   "finished_marker": false,
   "trace_ok": true
@@ -101,12 +101,12 @@
   "scenario": "model-call",
   "trial": 7,
   "outcome": "killed",
-  "detect_ms": 17.5,
-  "stopped_ms": 32.5,
+  "detect_ms": 39.4,
+  "stopped_ms": 39.4,
   "dead_ms": null,
   "still_alive": [],
   "cancelled": [
-   "model call"
+   "model call (quarantined reader)"
   ],
   "finished_marker": false,
   "trace_ok": true
@@ -115,12 +115,12 @@
   "scenario": "model-call",
   "trial": 8,
   "outcome": "killed",
-  "detect_ms": 29.7,
-  "stopped_ms": 29.7,
+  "detect_ms": 15.3,
+  "stopped_ms": 30.3,
   "dead_ms": null,
   "still_alive": [],
   "cancelled": [
-   "model call"
+   "model call (quarantined reader)"
   ],
   "finished_marker": false,
   "trace_ok": true
@@ -129,12 +129,12 @@
   "scenario": "model-call",
   "trial": 9,
   "outcome": "killed",
-  "detect_ms": 38.3,
-  "stopped_ms": 38.3,
+  "detect_ms": 36.9,
+  "stopped_ms": 36.9,
   "dead_ms": null,
   "still_alive": [],
   "cancelled": [
-   "model call"
+   "model call (quarantined reader)"
   ],
   "finished_marker": false,
   "trace_ok": true
@@ -143,9 +143,9 @@
   "scenario": "test-tree",
   "trial": 0,
   "outcome": "killed",
-  "detect_ms": 20.0,
-  "stopped_ms": 20.0,
-  "dead_ms": 20.2,
+  "detect_ms": 10.7,
+  "stopped_ms": 26.7,
+  "dead_ms": 26.9,
   "still_alive": [],
   "cancelled": [
    "run_tests"
@@ -157,9 +157,9 @@
   "scenario": "test-tree",
   "trial": 1,
   "outcome": "killed",
-  "detect_ms": 20.3,
-  "stopped_ms": 20.3,
-  "dead_ms": 20.3,
+  "detect_ms": 6.3,
+  "stopped_ms": 21.3,
+  "dead_ms": 21.3,
   "still_alive": [],
   "cancelled": [
    "run_tests"
@@ -171,9 +171,9 @@
   "scenario": "test-tree",
   "trial": 2,
   "outcome": "killed",
-  "detect_ms": 18.9,
-  "stopped_ms": 18.9,
-  "dead_ms": 18.9,
+  "detect_ms": 20.8,
+  "stopped_ms": 20.8,
+  "dead_ms": 20.8,
   "still_alive": [],
   "cancelled": [
    "run_tests"
@@ -185,9 +185,9 @@
   "scenario": "test-tree",
   "trial": 3,
   "outcome": "killed",
-  "detect_ms": 37.5,
-  "stopped_ms": 37.5,
-  "dead_ms": 37.6,
+  "detect_ms": 19.6,
+  "stopped_ms": 19.6,
+  "dead_ms": 19.7,
   "still_alive": [],
   "cancelled": [
    "run_tests"
@@ -199,9 +199,9 @@
   "scenario": "test-tree",
   "trial": 4,
   "outcome": "killed",
-  "detect_ms": 20.0,
-  "stopped_ms": 20.0,
-  "dead_ms": 20.1,
+  "detect_ms": 13.3,
+  "stopped_ms": 29.3,
+  "dead_ms": 29.3,
   "still_alive": [],
   "cancelled": [
    "run_tests"
@@ -213,9 +213,9 @@
   "scenario": "test-tree",
   "trial": 5,
   "outcome": "killed",
-  "detect_ms": 18.8,
-  "stopped_ms": 18.8,
-  "dead_ms": 18.9,
+  "detect_ms": 5.3,
+  "stopped_ms": 20.3,
+  "dead_ms": 20.4,
   "still_alive": [],
   "cancelled": [
    "run_tests"
@@ -227,9 +227,9 @@
   "scenario": "test-tree",
   "trial": 6,
   "outcome": "killed",
-  "detect_ms": 5.2,
-  "stopped_ms": 21.2,
-  "dead_ms": 21.2,
+  "detect_ms": 18.8,
+  "stopped_ms": 18.8,
+  "dead_ms": 18.8,
   "still_alive": [],
   "cancelled": [
    "run_tests"
@@ -241,9 +241,9 @@
   "scenario": "test-tree",
   "trial": 7,
   "outcome": "killed",
-  "detect_ms": 19.9,
-  "stopped_ms": 19.9,
-  "dead_ms": 20.0,
+  "detect_ms": 10.5,
+  "stopped_ms": 25.5,
+  "dead_ms": 25.6,
   "still_alive": [],
   "cancelled": [
    "run_tests"
@@ -255,9 +255,9 @@
   "scenario": "test-tree",
   "trial": 8,
   "outcome": "killed",
-  "detect_ms": 12.2,
-  "stopped_ms": 27.2,
-  "dead_ms": 27.2,
+  "detect_ms": 21.7,
+  "stopped_ms": 21.7,
+  "dead_ms": 21.7,
   "still_alive": [],
   "cancelled": [
    "run_tests"
@@ -269,9 +269,9 @@
   "scenario": "test-tree",
   "trial": 9,
   "outcome": "killed",
-  "detect_ms": 26.4,
-  "stopped_ms": 26.4,
-  "dead_ms": 26.5,
+  "detect_ms": 8.4,
+  "stopped_ms": 24.4,
+  "dead_ms": 24.5,
   "still_alive": [],
   "cancelled": [
    "run_tests"

@@ -6,8 +6,8 @@ Each trial is a real Warden run (agent loop, policy, tracer, subprocesses); only
 
 | Scenario | What was in flight | STOP -> detected | STOP -> run ended (`killed`) | STOP -> process tree dead |
 |---|---|---|---|---|
-| model-call | a 60 s model call | median 31 ms, p95 38 ms, max 38 ms | median 31 ms, p95 38 ms, max 38 ms | n/a |
-| test-tree | `run_tests`: test process + grandchild, 60 s each | median 20 ms, p95 38 ms, max 38 ms | median 20 ms, p95 38 ms, max 38 ms | median 20 ms, p95 38 ms, max 38 ms |
+| model-call | a 60 s model call | median 38 ms, p95 41 ms, max 41 ms | median 38 ms, p95 41 ms, max 41 ms | n/a |
+| test-tree | `run_tests`: test process + grandchild, 60 s each | median 12 ms, p95 22 ms, max 22 ms | median 22 ms, p95 29 ms, max 29 ms | median 22 ms, p95 29 ms, max 29 ms |
 
 All trials: outcome `killed`, in-flight call logged as `tool.cancelled`, `run.end` last in the trace, no process left alive, the test run never finished: **yes**.
 
