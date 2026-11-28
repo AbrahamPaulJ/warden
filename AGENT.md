@@ -10,6 +10,7 @@ job is unclear or unsafe.
 | Provider | Model | Used for |
 | --- | --- | --- |
 | Google Gemini API (`WARDEN_PROVIDER=gemini`, default) | `gemini-3.8-flash` (set `GEMINI_MODEL`) | default; the free tier runs it at $0 |
+| Any OpenAI-compatible endpoint (`WARDEN_PROVIDER=openai`) | whatever `OPENAI_MODEL` names (OpenAI, OpenRouter, Groq, DeepSeek, Ollama, LM Studio, ...) | for judges with another provider's key or a local model; standard function calling with `tool_choice=required` (falls back to `auto`) |
 | Claude Code CLI in headless mode (`WARDEN_PROVIDER=claude-cli`) | Claude Sonnet (`CLAUDE_MODEL=sonnet`) | development and the recorded Trap Pack runs (Claude Code's own tools and MCP are switched off; it only proposes Warden tool calls as JSON) |
 | Replay (`warden replay`) | none | rebuilds a recorded run from its trace with no model and no network |
 

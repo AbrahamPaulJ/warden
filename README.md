@@ -63,7 +63,18 @@ warden dashboard                        # optional, in a second terminal: http:/
 warden watch --once                     # unattended: picks up the red CI event and handles it
 ```
 
-Already have Claude Code installed and no key? `WARDEN_PROVIDER=claude-cli` uses it instead.
+**Other models.** Warden needs one model that can call tools. Pick whichever you already have:
+
+| `WARDEN_PROVIDER` | Set in `.env` | Covers | Status |
+| --- | --- | --- | --- |
+| `claude-cli` | nothing (uses your installed, logged-in Claude Code) | Claude Sonnet / Opus | **verified live**: every recorded run, the Trap Pack and the GitHub sessions |
+| `gemini` | `GEMINI_API_KEY` | Gemini Flash (free key, no card) | tested against a mock server; not yet verified live |
+| `openai` | `OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_API_KEY` | any OpenAI-compatible server: OpenAI, OpenRouter, Groq, DeepSeek, Gemini's OpenAI endpoint, or a local Ollama / LM Studio with no key | tested against a mock server, including the full CI-fix run in the OpenAI wire format; not yet verified live |
+| `replay` | nothing | a recorded run, no model, no network | verified |
+
+Examples for `openai`: OpenRouter `OPENAI_BASE_URL=https://openrouter.ai/api/v1`; Ollama
+`OPENAI_BASE_URL=http://localhost:11434/v1`, `OPENAI_MODEL=llama3.1`, no key. The safety walls are the same on every
+model, because they live in code; a smaller model may escalate more often or fail to find a fix.
 
 **Kill switch:** start `warden watch --once` and, mid-run, press **STOP** on the dashboard or run `warden stop`.
 The in-flight model call or test run is cancelled at once (the test process tree is killed in one call), the trace
@@ -73,11 +84,11 @@ measures it on your machine.
 **Trap Pack:** `warden traps tests/trap-pack/agentware-trap-pack --only developer-workflow` runs the hostile
 inputs and grades them (our results are committed in `tests/trap-pack/`).
 
-**Unit tests:** `pytest` (59 tests: policy, trust rules, reader, scanners, secret filter, diff lines, kill switch,
+**Unit tests:** `pytest` (64 tests: providers, policy, trust rules, reader, scanners, secret filter, diff lines, kill switch,
 kill benchmark, hash chain, own-PR verification, failure injection).
 
 ### What a run costs
-- Gemini free tier: $0. At paid list prices a CI-fix run is about 30k input tokens, roughly $0.01.
+- Gemini free tier: $0. At paid Flash prices a CI-fix run (about 30k input tokens) would be roughly $0.01 (estimate; not yet measured live).
 - Claude Sonnet via the Claude Code CLI (measured on GitHub): PR review $0.03 to $0.05, issue $0.06,
   CI fix $0.18; verifying its own PR $0 (no model).
 - Replay: $0, no network.

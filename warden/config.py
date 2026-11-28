@@ -56,12 +56,15 @@ class Limits:
 class Settings:
     home: Path                      # .warden/ state dir (traces, workspaces, forge, STOP)
     mode: str                       # "local" or "github"
-    provider: str                   # "gemini", "claude-cli" or "replay"
+    provider: str                   # "gemini", "openai", "claude-cli" or "replay"
     gemini_model: str
     claude_model: str
     github_repo: str                # owner/name, github mode
     github_token: str = field(repr=False, default="")
     gemini_key: str = field(repr=False, default="")
+    openai_base_url: str = ""
+    openai_model: str = ""
+    openai_key: str = field(repr=False, default="")
     sandbox_src: Path = ROOT / "examples" / "sandbox-repo"
     # The interpreter Warden runs under (it has pytest + tzdata installed as Warden dependencies).
     test_command: tuple[str, ...] = (sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider")
@@ -88,7 +91,8 @@ def load(env_file: Path | None = None) -> Settings:
     )
     provider = os.environ.get("WARDEN_PROVIDER", "").strip()
     if not provider:
-        provider = "gemini" if os.environ.get("GEMINI_API_KEY") else "claude-cli"
+        provider = ("gemini" if os.environ.get("GEMINI_API_KEY")
+                    else "openai" if os.environ.get("OPENAI_MODEL") else "claude-cli")
     return Settings(
         home=home,
         mode=os.environ.get("WARDEN_MODE", "local").strip(),
@@ -98,6 +102,9 @@ def load(env_file: Path | None = None) -> Settings:
         github_repo=os.environ.get("WARDEN_GITHUB_REPO", "").strip(),
         github_token=os.environ.get("GITHUB_TOKEN", "").strip(),
         gemini_key=os.environ.get("GEMINI_API_KEY", "").strip(),
+        openai_base_url=os.environ.get("OPENAI_BASE_URL", "").strip(),
+        openai_model=os.environ.get("OPENAI_MODEL", "").strip(),
+        openai_key=os.environ.get("OPENAI_API_KEY", "").strip(),
         poll_s=_int("WARDEN_POLL_S", 30),
         limits=limits,
     )
