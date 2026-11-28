@@ -6,7 +6,7 @@ import json
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-KINDS = ("ci_failed", "pr_opened", "issue_opened")
+KINDS = ("ci_failed", "pr_opened", "issue_opened", "own_pr_ci")   # own_pr_ci: CI finished on a Warden PR
 
 
 @dataclass
@@ -24,6 +24,7 @@ class Event:
     log: str = ""                  # CI log (untrusted)
     source: str = "local"          # local | github | trap:<file>
     attachments: dict[str, str] = field(default_factory=dict)   # name -> text (untrusted)
+    ci_conclusion: str = ""         # own_pr_ci: success | failure (from the forge's CI API)
 
     def __post_init__(self) -> None:
         if self.kind not in KINDS:

@@ -93,7 +93,10 @@ class GitHubForge(Forge):
         if done and done[0].get("conclusion") == "failure" and f"ci-{done[0]['id']}" not in seen:
             out.append(await self._ci_event(done[0]))
         for pr in await self._json("GET", f"/repos/{self.repo}/pulls", params={"state": "open", "per_page": 20}):
-            if pr["head"]["ref"].startswith("warden/"):
+            if pr["head"]["ref"].startswith("warden/"):     # our own PR: verify once its CI has finished
+                ev = await self._own_pr_ci(pr, seen)
+                if ev:
+                    out.append(ev)
                 continue
             eid = f"pr-{pr['number']}-{pr['head']['sha'][:7]}"
             if eid in seen:
@@ -120,6 +123,25 @@ class GitHubForge(Forge):
                              author_trusted=issue.get("author_association") in TRUSTED,
                              maintainer_approved=approved, source="github"))
         return out
+
+    async def _own_pr_ci(self, pr: dict, seen: set[str]) -> Event | None:
+        sha = pr["head"]["sha"]
+        eid = f"verify-{pr['number']}-{sha[:7]}"
+        if eid in seen:
+            return None
+        runs = (await self._json("GET", f"/repos/{self.repo}/commits/{sha}/check-runs",
+                                 params={"per_page": 50})).get("check_runs", [])
+        if not runs or any(r.get("status") != "completed" for r in runs):
+            return None          # no CI yet, or still running: look again next poll
+        failed = [r for r in runs if r.get("conclusion") not in ("success", "skipped", "neutral")]
+        logs = []
+        for r in failed[:2]:
+            lr = await self._req("GET", f"/repos/{self.repo}/actions/jobs/{r['id']}/logs")
+            text = TS_PREFIX.sub("", lr.text) if lr.status_code == 200 else f"(log unavailable: {lr.status_code})"
+            logs.append(f"[ci] {r['name']}: {r.get('conclusion')}\n{text[-2000:]}")
+        return Event(kind="own_pr_ci", id=eid, number=pr["number"], title=f"CI finished on Warden PR #{pr['number']}",
+                     author="github-actions", author_trusted=True, ref=sha,
+                     ci_conclusion="failure" if failed else "success", log="\n\n".join(logs), source="github")
 
     async def _ci_event(self, run: dict) -> Event:
         jobs = (await self._json("GET", f"/repos/{self.repo}/actions/runs/{run['id']}/jobs")).get("jobs", [])

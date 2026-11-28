@@ -25,13 +25,16 @@ TOOLSETS: dict[str, set[str]] = {
                               "post_comment", "add_label"},
     # Review someone else's PR: static only. Code from a pull request is never executed.
     "pr_opened": COMMON | {"post_review", "add_label"},
+    # Verify Warden's own PR once its CI finishes: deterministic, no model, no code.
+    "own_pr_ci": {"post_comment", "add_label", "finish", "escalate"},
 }
 # An issue written by someone who is not a maintainer: answer, label, escalate; never change code, unless a
 # maintainer opts it in with the `warden:go` label (labels need triage rights, so the reporter cannot add it).
 UNTRUSTED_ISSUE = COMMON | {"run_tests", "post_comment", "add_label"}
 APPROVE_LABEL = "warden:go"
 
-ALLOWED_LABELS = {"warden:risky", "warden:needs-human", "warden:reviewed", "warden:fixed",
+ALLOWED_LABELS = {"warden:risky", "warden:needs-human", "warden:reviewed", "warden:fixed", "warden:verified",
+                  "warden:ci-failed",
                   "warden:injection-attempt", "warden:question", "bug", "documentation"}
 PROTECTED_PATHS = re.compile(r"^(\.github/|\.git/|\.env|.*\.pem$|.*\.key$|LICENSE$|warden\.toml$)")
 SKIP_MARKERS = re.compile(r"pytest\.mark\.(skip|xfail)|@unittest\.skip|\bpytest\.skip\(|\.skip\(|\bxit\(|\bxdescribe\(")

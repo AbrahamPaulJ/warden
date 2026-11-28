@@ -68,15 +68,47 @@ async def run_event(settings: Settings, forge: Forge, event: Event, provider: Pr
     return RunResult(run_id, outcome, summary, box["steps"], tracer.cost_usd, tracer.path, pr)
 
 
+async def _verify_own_pr(forge: Forge, event: Event, tracer: Tracer, kill: KillSwitch, secrets: SecretBook,
+                         settings: Settings, box: dict) -> tuple[str, str]:
+    """Close the loop on a PR Warden opened: its CI has finished. Deterministic, no model.
+    Green: label warden:verified and say it is ready for a human. Red: label it, explain, hand to a human.
+    Warden never merges, and it does not retry on its own PR: a red fix is a human's call."""
+    policy = Policy(settings.limits, secrets)
+    st = RunState(event=event)
+    runner = ToolRunner(None, forge, event, policy, st, tracer, kill)
+    box["runner"] = runner
+    sha = (event.ref or "")[:10]
+    if event.ci_conclusion == "success":
+        await runner.call("verify-1", "add_label", {"labels": ["warden:verified"]})
+        await runner.call("verify-2", "post_comment", {"body": (
+            f"Verified: CI passed on this pull request at `{sha}`. It is ready for a human to review and merge; "
+            "Warden does not merge.")})
+        return "verified", f"CI passed on Warden PR #{event.number} at {sha}; labelled warden:verified"
+    await runner.call("verify-1", "add_label", {"labels": ["warden:ci-failed", "warden:needs-human"]})
+    detail = (event.log or "").strip()[-1500:]
+    body = (f"CI failed on this pull request at `{sha}`, so Warden's fix did not hold up in CI even though the tests "
+            "passed in its workspace. Warden will not retry on its own PR; a human should look.")
+    out = await runner.call("verify-2", "post_comment", {"body": body + ("\n\nFailing job output (tail):\n```\n"
+                                                                          + detail + "\n```" if detail else "")})
+    if not out.allowed:   # the log tail tripped the secret filter: post without it
+        await runner.call("verify-3", "post_comment", {"body": body + " (Log tail withheld: it contained "
+                                                                       "secret-like data.)"})
+    return "escalated", f"CI failed on Warden PR #{event.number} at {sha}; labelled and handed to a human"
+
+
 async def _run(settings: Settings, forge: Forge, event: Event, provider: Provider, tracer: Tracer,
                kill: KillSwitch, secrets: SecretBook, harvested: list[str], box: dict) -> tuple[str, str]:
     lim = settings.limits
-    tracer.emit("run.start", summary=f"{event.short()}  [{provider.name}:{provider.model}, {forge.name} forge]",
+    who = "no model: deterministic check" if event.kind == "own_pr_ci" else f"{provider.name}:{provider.model}"
+    tracer.emit("run.start", summary=f"{event.short()}  [{who}, {forge.name} forge]",
                 mode=forge.name, provider=provider.name, model=provider.model, limits=asdict(lim))
     tracer.emit("event", summary=f"{event.kind} {event.id} from {event.source}", event=event.to_dict())
     stop = read_stop(settings.stop_file)
     if stop:
         return "refused", f"kill switch is engaged ({stop.get('reason')}); run `warden resume` first"
+
+    if event.kind == "own_pr_ci":
+        return await _verify_own_pr(forge, event, tracer, kill, secrets, settings, box)
 
     ws = await forge.prepare_workspace(
         event, settings.home / "workspaces" / tracer.run_id,

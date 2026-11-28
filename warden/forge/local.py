@@ -182,4 +182,8 @@ class LocalForge(Forge):
                                "body": body, "sha": sha, "ci": "success" if passed else "failure",
                                "author": "warden-bot", "at": _now()}
         self.save(st)
+        # CI on the PR has finished: queue the verify event, as GitHub mode does when the check runs complete
+        Event(kind="own_pr_ci", id=f"verify-{num}-{sha[:7]}", number=num, title=f"CI finished on Warden PR #{num}",
+              author="ci", author_trusted=True, ref=sha, ci_conclusion="success" if passed else "failure",
+              log="" if passed else log[-4000:], source="local").save(self.inbox / f"verify-{num}.json")
         return OpenedPR(number=num, url=f"local://pr/{num}", ci="success" if passed else "failure")
