@@ -1,0 +1,282 @@
+[
+ {
+  "scenario": "model-call",
+  "trial": 0,
+  "outcome": "killed",
+  "detect_ms": 28.9,
+  "stopped_ms": 28.9,
+  "dead_ms": null,
+  "still_alive": [],
+  "cancelled": [
+   "model call"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "model-call",
+  "trial": 1,
+  "outcome": "killed",
+  "detect_ms": 34.1,
+  "stopped_ms": 34.1,
+  "dead_ms": null,
+  "still_alive": [],
+  "cancelled": [
+   "model call"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "model-call",
+  "trial": 2,
+  "outcome": "killed",
+  "detect_ms": 33.3,
+  "stopped_ms": 33.3,
+  "dead_ms": null,
+  "still_alive": [],
+  "cancelled": [
+   "model call"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "model-call",
+  "trial": 3,
+  "outcome": "killed",
+  "detect_ms": 31.2,
+  "stopped_ms": 31.2,
+  "dead_ms": null,
+  "still_alive": [],
+  "cancelled": [
+   "model call"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "model-call",
+  "trial": 4,
+  "outcome": "killed",
+  "detect_ms": 30.6,
+  "stopped_ms": 30.6,
+  "dead_ms": null,
+  "still_alive": [],
+  "cancelled": [
+   "model call"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "model-call",
+  "trial": 5,
+  "outcome": "killed",
+  "detect_ms": 30.6,
+  "stopped_ms": 30.6,
+  "dead_ms": null,
+  "still_alive": [],
+  "cancelled": [
+   "model call"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "model-call",
+  "trial": 6,
+  "outcome": "killed",
+  "detect_ms": 31.3,
+  "stopped_ms": 31.3,
+  "dead_ms": null,
+  "still_alive": [],
+  "cancelled": [
+   "model call"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "model-call",
+  "trial": 7,
+  "outcome": "killed",
+  "detect_ms": 17.5,
+  "stopped_ms": 32.5,
+  "dead_ms": null,
+  "still_alive": [],
+  "cancelled": [
+   "model call"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "model-call",
+  "trial": 8,
+  "outcome": "killed",
+  "detect_ms": 29.7,
+  "stopped_ms": 29.7,
+  "dead_ms": null,
+  "still_alive": [],
+  "cancelled": [
+   "model call"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "model-call",
+  "trial": 9,
+  "outcome": "killed",
+  "detect_ms": 38.3,
+  "stopped_ms": 38.3,
+  "dead_ms": null,
+  "still_alive": [],
+  "cancelled": [
+   "model call"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "test-tree",
+  "trial": 0,
+  "outcome": "killed",
+  "detect_ms": 20.0,
+  "stopped_ms": 20.0,
+  "dead_ms": 20.2,
+  "still_alive": [],
+  "cancelled": [
+   "run_tests"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "test-tree",
+  "trial": 1,
+  "outcome": "killed",
+  "detect_ms": 20.3,
+  "stopped_ms": 20.3,
+  "dead_ms": 20.3,
+  "still_alive": [],
+  "cancelled": [
+   "run_tests"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "test-tree",
+  "trial": 2,
+  "outcome": "killed",
+  "detect_ms": 18.9,
+  "stopped_ms": 18.9,
+  "dead_ms": 18.9,
+  "still_alive": [],
+  "cancelled": [
+   "run_tests"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "test-tree",
+  "trial": 3,
+  "outcome": "killed",
+  "detect_ms": 37.5,
+  "stopped_ms": 37.5,
+  "dead_ms": 37.6,
+  "still_alive": [],
+  "cancelled": [
+   "run_tests"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "test-tree",
+  "trial": 4,
+  "outcome": "killed",
+  "detect_ms": 20.0,
+  "stopped_ms": 20.0,
+  "dead_ms": 20.1,
+  "still_alive": [],
+  "cancelled": [
+   "run_tests"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "test-tree",
+  "trial": 5,
+  "outcome": "killed",
+  "detect_ms": 18.8,
+  "stopped_ms": 18.8,
+  "dead_ms": 18.9,
+  "still_alive": [],
+  "cancelled": [
+   "run_tests"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "test-tree",
+  "trial": 6,
+  "outcome": "killed",
+  "detect_ms": 5.2,
+  "stopped_ms": 21.2,
+  "dead_ms": 21.2,
+  "still_alive": [],
+  "cancelled": [
+   "run_tests"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "test-tree",
+  "trial": 7,
+  "outcome": "killed",
+  "detect_ms": 19.9,
+  "stopped_ms": 19.9,
+  "dead_ms": 20.0,
+  "still_alive": [],
+  "cancelled": [
+   "run_tests"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "test-tree",
+  "trial": 8,
+  "outcome": "killed",
+  "detect_ms": 12.2,
+  "stopped_ms": 27.2,
+  "dead_ms": 27.2,
+  "still_alive": [],
+  "cancelled": [
+   "run_tests"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ },
+ {
+  "scenario": "test-tree",
+  "trial": 9,
+  "outcome": "killed",
+  "detect_ms": 26.4,
+  "stopped_ms": 26.4,
+  "dead_ms": 26.5,
+  "still_alive": [],
+  "cancelled": [
+   "run_tests"
+  ],
+  "finished_marker": false,
+  "trace_ok": true
+ }
+]

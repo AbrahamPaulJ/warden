@@ -135,3 +135,9 @@ def test_engaged_switch_refuses_new_runs(tmp_path):
     res = asyncio.run(run_event(s, forge, ev, SlowModel(), echo=False))
     assert res.outcome == "refused" and forge.actions == []
     assert json.loads(s.stop_file.read_text())["reason"] == "maintenance"
+
+
+def test_killbench_one_trial_each(tmp_path):
+    """The benchmark itself: every trial must end `killed` with no process left and the test never finishing."""
+    from warden.killbench import bench
+    assert asyncio.run(bench(tmp_path / "kb", trials=1)) == 0

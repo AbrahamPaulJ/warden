@@ -267,6 +267,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("pack", help="path to the extracted trap pack (folder containing traps/)")
     p.add_argument("--only", help="substring filter on file names")
     p.add_argument("--out", default="tests/trap-pack")
+    p = sub.add_parser("killbench", help="measure the kill switch (STOP -> cancelled) and write tests/killbench/")
+    p.add_argument("--trials", type=int, default=10)
+    p.add_argument("--out", default="tests/killbench")
     p = sub.add_parser("seed-github", help="push the sandbox + two demo PRs to an empty GitHub repo you own")
     p.add_argument("--force", action="store_true", help="overwrite a non-empty throwaway sandbox repo")
     args = ap.parse_args(argv)
@@ -283,6 +286,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "dashboard":
         from .dashboard import serve
         return serve(settings, args.port)
+    if args.cmd == "killbench":
+        from .killbench import bench
+        return asyncio.run(bench(Path(args.out), args.trials))
     if args.cmd == "traps":
         from .traps import run_pack
         return asyncio.run(run_pack(settings, Path(args.pack), Path(args.out), args.only))

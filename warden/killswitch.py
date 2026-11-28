@@ -45,6 +45,9 @@ def read_stop(stop_file: Path) -> dict | None:
         return {"reason": "STOP file present", "by": "unknown"}
 
 
+POLL_S = 0.01      # STOP file check interval (a stat call; ~100 per second is negligible)
+
+
 class KillSwitch:
     """Watches for a stop request while one run is in progress and cancels it."""
 
@@ -85,7 +88,7 @@ class KillSwitch:
                                  pending=dict(self.in_flight))
                 task.cancel()
                 return
-            await asyncio.sleep(0.1)
+            await asyncio.sleep(POLL_S)
 
     def log_cancelled(self) -> None:
         for call_id, tool in list(self.in_flight.items()):
