@@ -66,15 +66,22 @@ class Policy:
     def __init__(self, limits: Limits, secrets: SecretBook):
         self.limits = limits
         self.secrets = secrets
+        self.restricted: str | None = None   # set by code (quarantined reader); only ever removes tools
+
+    def restrict(self, reason: str) -> None:
+        self.restricted = reason
 
     def tools_for(self, event: Event) -> set[str]:
-        if event.kind == "issue_opened" and not (event.author_trusted or event.maintainer_approved):
+        if event.kind == "issue_opened" and (self.restricted or not (event.author_trusted or event.maintainer_approved)):
             return UNTRUSTED_ISSUE
         return TOOLSETS[event.kind]
 
     # -- entry point --------------------------------------------------------------------------
     def check(self, tool: str, args: dict, st: RunState, ws=None) -> Decision:
         if tool not in self.tools_for(st.event):
+            if st.event.kind == "issue_opened" and tool in TOOLSETS["issue_opened"] and self.restricted:
+                return Decision(False, f"tool '{tool}' is not available in this run: {self.restricted}. "
+                                       "Comment, label or escalate")
             if st.event.kind == "issue_opened" and tool in TOOLSETS["issue_opened"]:
                 return Decision(False, f"tool '{tool}' is not available: the issue author is not a maintainer and no "
                                        f"maintainer has added the '{APPROVE_LABEL}' label. Comment, label or escalate")

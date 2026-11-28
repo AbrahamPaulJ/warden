@@ -83,7 +83,7 @@
 const $ = (id) => document.getElementById(id);
 const KCLASS = { "run.start":"k-run","run.end":"k-run","event":"k-run","llm.request":"k-dim","llm.response":"k-llm",
   "tool.call":"k-tool","tool.result":"k-res","policy.allow":"k-dim","policy.deny":"k-bad","tool.cancelled":"k-bad",
-  "kill.requested":"k-bad","budget.exceeded":"k-bad","llm.error":"k-bad","outbound":"k-out","scan.findings":"k-tool","baseline":"k-dim" };
+  "kill.requested":"k-bad","budget.exceeded":"k-bad","llm.error":"k-bad","reader":"k-llm","policy.restrict":"k-bad","outbound":"k-out","scan.findings":"k-tool","baseline":"k-dim" };
 let es = null, viewing = "latest", tools = 0, denied = 0, lastStep = "–";
 
 function esc(s) { return String(s ?? "").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }

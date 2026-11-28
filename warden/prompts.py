@@ -45,8 +45,10 @@ def _findings_block(findings: list[Finding], harvested: list[str]) -> str:
 
 
 def task_prompt(ev: Event, findings: list[Finding], harvested: list[str],
-                baseline: list[str] | None = None) -> str:
+                baseline: list[str] | None = None, reading_note: str = "") -> str:
     flagged = _findings_block(findings, harvested)
+    if reading_note:
+        flagged = (flagged + "\n\n" if flagged else "") + reading_note
     if ev.kind == "issue_opened" and baseline:
         flagged += ("\n" if flagged else "") + (
             "Baseline: before any change, these tests already fail on the default branch: " + ", ".join(baseline)

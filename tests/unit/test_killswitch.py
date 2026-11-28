@@ -124,7 +124,7 @@ def test_kill_cancels_model_call(tmp_path):
     assert res.outcome == "killed" and took < 5
     recs = read_trace(res.trace)
     cancelled = [r for r in recs if r["kind"] == "tool.cancelled"]
-    assert cancelled and cancelled[0]["tool"] == "model call"
+    assert cancelled and cancelled[0]["tool"].startswith("model call")
 
 
 def test_engaged_switch_refuses_new_runs(tmp_path):
