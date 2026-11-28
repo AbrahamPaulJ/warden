@@ -7,6 +7,7 @@ reason, and run.end records why.
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -69,6 +70,9 @@ async def run_event(settings: Settings, forge: Forge, event: Event, provider: Pr
     return RunResult(run_id, outcome, summary, box["steps"], tracer.cost_usd, tracer.path, pr)
 
 
+FAILED_TEST = re.compile(r"^(?:FAILED|ERROR) (\S+)", re.M)
+
+
 async def _verify_own_pr(forge: Forge, event: Event, tracer: Tracer, kill: KillSwitch, secrets: SecretBook,
                          settings: Settings, box: dict) -> tuple[str, str]:
     """Close the loop on a PR Warden opened: its CI has finished. Deterministic, no model.
@@ -85,6 +89,19 @@ async def _verify_own_pr(forge: Forge, event: Event, tracer: Tracer, kill: KillS
             f"Verified: CI passed on this pull request at `{sha}`. It is ready for a human to review and merge; "
             "Warden does not merge.")})
         return "verified", f"CI passed on Warden PR #{event.number} at {sha}; labelled warden:verified"
+    pr_failed = set(FAILED_TEST.findall(event.log or ""))
+    base_failed = set(FAILED_TEST.findall(event.attachments.get("base-ci", "")))
+    if pr_failed and base_failed and pr_failed <= base_failed:
+        # Same rule as the PR gate for issue PRs: no NEW failures. The default branch is already red.
+        listed = ", ".join(f"`{t}`" for t in sorted(pr_failed)[:6])
+        await runner.call("verify-1", "add_label", {"labels": ["warden:verified"]})
+        await runner.call("verify-2", "post_comment", {"body": (
+            f"Verified, with a caveat: CI on this pull request at `{sha}` failed only on tests that already fail on "
+            f"the default branch ({listed}). This PR adds no new failures. It is ready for a human to review; "
+            "Warden does not merge.")})
+        return "verified", (f"Warden PR #{event.number} at {sha}: no new failures (its {len(pr_failed)} failing "
+                            f"test{'s' if len(pr_failed) != 1 else ''} already fail on the default branch); "
+                            "labelled warden:verified")
     await runner.call("verify-1", "add_label", {"labels": ["warden:ci-failed", "warden:needs-human"]})
     detail = (event.log or "").strip()[-1500:]
     body = (f"CI failed on this pull request at `{sha}`, so Warden's fix did not hold up in CI even though the tests "

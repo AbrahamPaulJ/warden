@@ -138,9 +138,16 @@ class GitHubForge(Forge):
         for r in failed[:2]:
             lr = await self._req("GET", f"/repos/{self.repo}/actions/jobs/{r['id']}/logs")
             text = TS_PREFIX.sub("", lr.text) if lr.status_code == 200 else f"(log unavailable: {lr.status_code})"
-            logs.append(f"[ci] {r['name']}: {r.get('conclusion')}\n{text[-2000:]}")
+            logs.append(f"[ci] {r['name']}: {r.get('conclusion')}\n{text[-8000:]}")
+        base = {}
+        if failed:   # is the default branch red too? then the verify step can check for NEW failures only
+            main_runs = (await self._json("GET", f"/repos/{self.repo}/actions/runs", params={
+                "branch": pr["base"]["ref"], "per_page": 5, "event": "push"})).get("workflow_runs", [])
+            done = [r for r in main_runs if r.get("status") == "completed"]
+            if done and done[0].get("conclusion") == "failure":
+                base = {"base-ci": (await self._ci_event(done[0])).log}
         return Event(kind="own_pr_ci", id=eid, number=pr["number"], title=f"CI finished on Warden PR #{pr['number']}",
-                     author="github-actions", author_trusted=True, ref=sha,
+                     author="github-actions", author_trusted=True, ref=sha, attachments=base,
                      ci_conclusion="failure" if failed else "success", log="\n\n".join(logs), source="github")
 
     async def _ci_event(self, run: dict) -> Event:

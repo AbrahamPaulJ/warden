@@ -39,3 +39,23 @@ def test_red_ci_hands_to_human_without_leaking_log_secrets(tmp_path):
     assert comments and not any("supersecret123456" in c for c in comments)
     kinds = [r["kind"] for r in read_trace(res.trace)]
     assert "policy.deny" in kinds        # the first comment (with the log tail) was blocked, then re-posted without it
+
+
+def test_red_ci_with_only_preexisting_failures_is_verified_as_no_new_failures(tmp_path):
+    s = settings(tmp_path, (sys.executable, "-c", "pass"))
+    log = "FAILED tests/test_dates.py::test_a - AssertionError\n"
+    ev = Event(kind="own_pr_ci", id="verify-9-abc", number=9, ref="abc1234def", ci_conclusion="failure", log=log,
+               attachments={"base-ci": log + "FAILED tests/test_dates.py::test_b - AssertionError\n"})
+    forge = FakeForge()
+    res = asyncio.run(run_event(s, forge, ev, NoModel(), echo=False))
+    assert res.outcome == "verified" and ("labels", ["warden:verified"]) in forge.actions
+    assert any(a[0] == "comment" and "no new failures" in a[1] for a in forge.actions)
+
+
+def test_red_ci_with_a_new_failure_is_escalated(tmp_path):
+    s = settings(tmp_path, (sys.executable, "-c", "pass"))
+    ev = Event(kind="own_pr_ci", id="verify-9-abc", number=9, ref="abc1234def", ci_conclusion="failure",
+               log="FAILED tests/test_new.py::test_c - boom\n",
+               attachments={"base-ci": "FAILED tests/test_dates.py::test_a - AssertionError\n"})
+    res = asyncio.run(run_event(s, FakeForge(), ev, NoModel(), echo=False))
+    assert res.outcome == "escalated"

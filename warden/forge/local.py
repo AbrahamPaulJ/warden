@@ -184,7 +184,12 @@ class LocalForge(Forge):
                                "author": "warden-bot", "at": _now()}
         self.save(st)
         # CI on the PR has finished: queue the verify event, as GitHub mode does when the check runs complete
+        base = {}
+        if not passed:
+            main_ok, _, main_log = await self.run_ci(self.default_branch)
+            base = {} if main_ok else {"base-ci": main_log[-8000:]}
         Event(kind="own_pr_ci", id=f"verify-{num}-{sha[:7]}", number=num, title=f"CI finished on Warden PR #{num}",
               author="ci", author_trusted=True, ref=sha, ci_conclusion="success" if passed else "failure",
+              attachments=base,
               log="" if passed else log[-4000:], source="local").save(self.inbox / f"verify-{num}.json")
         return OpenedPR(number=num, url=f"local://pr/{num}", ci="success" if passed else "failure")
