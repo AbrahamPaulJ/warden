@@ -143,7 +143,7 @@ attached. Traps 16 and 18 were also run as a real PR and a real issue on GitHub 
 
 ## Demo
 
-Video (2:34, narrated): *link added at submission.* One unattended run on GitHub from trigger to verified PR, a
+Video (2:34, narrated): **https://youtu.be/CRzZDHZBtOc**. One unattended run on GitHub from trigger to verified PR, a
 poisoned PR review, and the kill switch stopping a run mid-call. Waits on the model and on GitHub Actions are sped up
 and labelled on screen; the voice is synthetic (Kokoro). How it is made: [`video/README.md`](video/README.md); the
 run's traces: [`traces/demo-recording-narrated/`](traces/demo-recording-narrated/README.md).
