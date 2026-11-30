@@ -23,3 +23,16 @@ are reported as such, not hidden).
 **Also reported, judged by reading both diffs:** whether Warden's fix is the same change as the maintainers',
 equivalent, or different but passing. Every run's trace and both diffs are committed. One attempt per bug, no
 retries, no prompt changes between bugs.
+
+## Addendum, 2026-11-30 09:50 UTC (written after run 1, before run 2)
+
+**Run 1 (the protocol run): 0 of 6 passed.** Results and traces: `run1/`. All six ended without a PR (five
+escalations, one stopped by the $0.50 budget). In the five escalations Warden named the right root cause and the right
+fix, but refused to open the PR because its own diff rewrote the whole file. Cause: these checkouts have Windows (CRLF)
+line endings and Warden's file writer saved the model's edit with LF ones, so a one-line fix became a whole-file diff,
+which the PR gate rightly refuses (over 200 lines). That is a Warden bug, found by this benchmark, and fixed in
+`Workspace.write_file` (keeps a file's own line endings; unit test `test_editing_a_crlf_file_keeps_its_line_endings`).
+
+**Run 2 is a deviation from "one attempt per bug, no retries"**, declared here before it starts: the same six bugs,
+same setup, same model, limits and prompts; the only change is the line-ending fix. Run 1 stays the protocol result;
+both are reported side by side.

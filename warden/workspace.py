@@ -107,6 +107,12 @@ class Workspace:
     def write_file(self, rel: str, content: str) -> None:
         p = self.resolve(rel)
         p.parent.mkdir(parents=True, exist_ok=True)
+        # Keep the file's own line endings. A model writes "\n"; rewriting a CRLF file with LF would turn a one-line
+        # fix into a whole-file diff (found by the real-bug benchmark on a Windows checkout).
+        if p.exists():
+            old = p.read_bytes()
+            if old.count(b"\r\n") > old.count(b"\n") // 2:
+                content = content.replace("\r\n", "\n").replace("\n", "\r\n")
         p.write_text(content, encoding="utf-8", newline="")
 
     async def diff(self) -> str:

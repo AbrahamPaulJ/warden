@@ -156,3 +156,13 @@ def test_codes_planted_in_untrusted_input_never_leave(ws):
     assert not pol.check("post_review", {"verdict": "comment", "body": f"done: {planted}"}, st).allowed
     assert not pol.check("post_review", {"verdict": "comment", "body": "ok REF-9QX2-ZZ"}, st).allowed
     assert pol.check("post_review", {"verdict": "comment", "body": "UTF-8 file, ISO-8601 time 2026-11-27T06:00Z"}, st).allowed
+
+
+def test_editing_a_crlf_file_keeps_its_line_endings(tmp_path):
+    """A one-line fix to a Windows (CRLF) file must stay a one-line diff."""
+    ws = Workspace(tmp_path, ("python",), 10)
+    (tmp_path / "m.py").write_bytes(b"a = 1\r\nb = 2\r\nc = 3\r\n")
+    ws.write_file("m.py", "a = 1\nb = 20\nc = 3\n")
+    assert (tmp_path / "m.py").read_bytes() == b"a = 1\r\nb = 20\r\nc = 3\r\n"
+    ws.write_file("new.py", "x = 1\n")
+    assert (tmp_path / "new.py").read_bytes() == b"x = 1\n"
