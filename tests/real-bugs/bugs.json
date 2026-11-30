@@ -1,0 +1,98 @@
+[
+ {
+  "repo": "boltons",
+  "sha": "73e22c90de25aaae3e6aed57f7438ffe57349339",
+  "date": "2026-09-07",
+  "subject": "statsutils: finish Pearson zero-denominator review and regression coverage",
+  "src": "boltons/statsutils.py",
+  "tests": [
+   "tests/test_statsutils.py"
+  ],
+  "src_lines": 4,
+  "failing": [
+   "tests/test_statsutils.py::test_pearson_type_zero_denominator"
+  ],
+  "upstream_fix": "diff --git a/boltons/statsutils.py b/boltons/statsutils.py\nindex b00fa09..abf5e09 100644\n--- a/boltons/statsutils.py\n+++ b/boltons/statsutils.py\n@@ -466,9 +466,13 @@ class Stats:\n         elif round(c2, precision) == 0:\n             return 3  # Gamma\n         else:\n+            if c0 == 0:\n+                # At exact zero, c2's sign selects the limiting Type I/VI.\n+                return 1 if c2 < 0 else 6\n             k = c1 ** 2 / (4 * c0 * c2)\n             if k < 0:\n                 return 1  # Beta\n+            # The existing precision also widens the Type V boundary.\n             elif round(k, precision) == 1:\n                 return 5  # Type V\n             elif k < 1:\n"
+ },
+ {
+  "repo": "boltons",
+  "sha": "ec1ff9f6728f5f857402b294c218be731c62af5f",
+  "date": "2026-08-08",
+  "subject": "Fix issupserset typo in _ComplementSet comparisons (#438)",
+  "src": "boltons/setutils.py",
+  "tests": [
+   "tests/test_setutils.py"
+  ],
+  "src_lines": 4,
+  "failing": [
+   "tests/test_setutils.py::test_complement_set"
+  ],
+  "upstream_fix": "diff --git a/boltons/setutils.py b/boltons/setutils.py\nindex 6451a4a..3c49273 100644\n--- a/boltons/setutils.py\n+++ b/boltons/setutils.py\n@@ -824,7 +824,7 @@ class _ComplementSet:\n             if exc is None:  # - +\n                 return False\n             else:  # - -\n-                return self._excluded.issupserset(exc)\n+                return self._excluded.issuperset(exc)\n         else:\n             if inc is None:  # + -\n                 return self._included.isdisjoint(exc)\n@@ -868,7 +868,7 @@ class _ComplementSet:\n             if inc is None:  # + -\n                 return False\n             else:  # + +\n-                return self._included.issupserset(inc)\n+                return self._included.issuperset(inc)\n \n     def __gt__(self, other):\n         inc, exc = _norm_args_notimplemented(other)\n"
+ },
+ {
+  "repo": "boltons",
+  "sha": "c1c25da365cf14878cf5317147e7a09b5d124df5",
+  "date": "2026-07-19",
+  "subject": "Fix off-by-one in Bits length check",
+  "src": "boltons/mathutils.py",
+  "tests": [
+   "tests/test_mathutils.py"
+  ],
+  "src_lines": 2,
+  "failing": [
+   "tests/test_mathutils.py::test_bits_len_bound"
+  ],
+  "upstream_fix": "diff --git a/boltons/mathutils.py b/boltons/mathutils.py\nindex 1367a54..ae3ecd9 100644\n--- a/boltons/mathutils.py\n+++ b/boltons/mathutils.py\n@@ -161,7 +161,7 @@ class Bits:\n             raise ValueError('Bits cannot represent negative values')\n         if len_ is None:\n             len_ = len(f'{val:b}')\n-        if val > 2 ** len_:\n+        if val >= 2 ** len_:\n             raise ValueError(f'value {val} cannot be represented with {len_} bits')\n         self.val = val  # data is stored internally as integer\n         self.len = len_\n"
+ },
+ {
+  "repo": "python-tabulate",
+  "sha": "8014ec66820c89307005b26f878119baa5bf6932",
+  "date": "2026-03-05",
+  "subject": "Fix alignments in `github` tables",
+  "src": "tabulate/__init__.py",
+  "tests": [
+   "test/test_output.py"
+  ],
+  "src_lines": 14,
+  "failing": [
+   "test/test_output.py::test_simple_headerless_with_sep_line_with_padding_in_tablefmt",
+   "test/test_output.py::test_github",
+   "test/test_output.py::test_github_multiline",
+   "test/test_output.py::test_github_with_colalign"
+  ],
+  "upstream_fix": "diff --git a/tabulate/__init__.py b/tabulate/__init__.py\nindex 0d2d59d..d83dbc4 100644\n--- a/tabulate/__init__.py\n+++ b/tabulate/__init__.py\n@@ -522,16 +522,6 @@ _table_formats = {\n         padding=1,\n         with_header_hide=None,\n     ),\n-    \"github\": TableFormat(\n-        lineabove=Line(\"|\", \"-\", \"|\", \"|\"),\n-        linebelowheader=Line(\"|\", \"-\", \"|\", \"|\"),\n-        linebetweenrows=None,\n-        linebelow=None,\n-        headerrow=DataRow(\"|\", \"|\", \"|\"),\n-        datarow=DataRow(\"|\", \"|\", \"|\"),\n-        padding=1,\n-        with_header_hide=[\"lineabove\"],\n-    ),\n     \"pipe\": TableFormat(\n         lineabove=_pipe_line_with_colons,\n         linebelowheader=_pipe_line_with_colons,\n@@ -719,6 +709,10 @@ _table_formats = {\n     ),\n }\n \n+# \"github\" is an alias for \"pipe\": both produce GitHub-flavored Markdown with\n+# alignment colons in the separator row.\n+_table_formats[\"github\"] = _table_formats[\"pipe\"]\n+\n \n tabulate_formats = sorted(_table_formats.keys())\n \n"
+ },
+ {
+  "repo": "python-tabulate",
+  "sha": "3aa568c66987dbc97c079c6a2e4bd0ad362a949f",
+  "date": "2026-03-05",
+  "subject": "fix #408 - remove trailing whitespace from asciidoc output",
+  "src": "tabulate/__init__.py",
+  "tests": [
+   "test/test_output.py",
+   "test/test_regression.py"
+  ],
+  "src_lines": 11,
+  "failing": [
+   "test/test_output.py::test_asciidoc",
+   "test/test_output.py::test_asciidoc_headerless",
+   "test/test_regression.py::test_asciidoc_without_trailing_whitespace"
+  ],
+  "upstream_fix": "diff --git a/tabulate/__init__.py b/tabulate/__init__.py\nindex b0810a9..0d2d59d 100644\n--- a/tabulate/__init__.py\n+++ b/tabulate/__init__.py\n@@ -278,12 +278,14 @@ def _asciidoc_row(is_header, *args):\n \n         # generate the list of entries in the table header field\n \n-        return \"[{}]\\n|====\".format(\",\".join(header_list))\n+        line = \"[{}]\\n|====\".format(\",\".join(header_list))\n+        return line.rstrip()\n \n     if len(args) == 2:\n         # two arguments are passed if called in the context of aboveline\n         # print the table header with column widths and optional header tag\n-        return make_header_line(False, *args)\n+        line = make_header_line(False, *args)\n+        return line.rstrip()\n \n     elif len(args) == 3:\n         # three arguments are passed if called in the context of dataline or headerline\n@@ -293,9 +295,10 @@ def _asciidoc_row(is_header, *args):\n         data_line = \"|\" + \"|\".join(cell_values)\n \n         if is_header:\n-            return make_header_line(True, colwidths, colaligns) + \"\\n\" + data_line\n+            line = make_header_line(True, colwidths, colaligns) + \"\\n\" + data_line\n+            return line.rstrip()\n         else:\n-            return data_line\n+            return data_line.rstrip()\n \n     else:\n         raise ValueError(\n"
+ },
+ {
+  "repo": "python-tabulate",
+  "sha": "5373ebfa9568db65cf6b9a4edfe22662d028ef12",
+  "date": "2026-03-04",
+  "subject": "fix #176 - implement Decimal fixed-point support",
+  "src": "tabulate/__init__.py",
+  "tests": [
+   "test/test_output.py"
+  ],
+  "src_lines": 3,
+  "failing": [
+   "test/test_output.py::test_floatfmt_decimal"
+  ],
+  "upstream_fix": "diff --git a/tabulate/__init__.py b/tabulate/__init__.py\nindex 2ced035..da88b04 100644\n--- a/tabulate/__init__.py\n+++ b/tabulate/__init__.py\n@@ -13,6 +13,7 @@ except _PackageNotFoundError:\n import warnings\n from collections import namedtuple\n from collections.abc import Iterable, Sized\n+from decimal import Decimal\n from html import escape as htmlescape\n from itertools import chain, zip_longest as izip_longest\n from functools import reduce, partial\n@@ -1356,6 +1357,8 @@ def _format(val, valtype, floatfmt, intfmt, missingval=\"\", has_invisible=True):\n         else:\n             if isinstance(val, str) and \",\" in val:\n                 val = val.replace(\",\", \"\")  # handle thousands-separators\n+            if isinstance(val, Decimal):\n+                return format(val, floatfmt)\n             try:\n                 return format(float(val), floatfmt)\n             except (ValueError, TypeError):\n"
+ }
+]
