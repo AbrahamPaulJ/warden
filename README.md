@@ -20,6 +20,7 @@ decisions fed back in while tools, policy, git, tests and the forge run for real
 | --- | --- | --- |
 | **Unattended session on GitHub**: reviews a poisoned PR (5 inline comments, labels, no secret quoted) and a buggy refactor; a human merges the refactor anyway; CI on `main` goes red; Warden reproduces, fixes, opens [PR #6](https://github.com/AbrahamPaulJ/warden-sandbox/pull/6) whose Actions pass; then labels its own PR `warden:verified` | [`traces/github-live-2/`](traces/github-live-2/README.md) | live |
 | **Same task, 5 live runs from scratch**: 5 of 5 found the same root cause, changed no test and opened a PR whose CI passed (median 33 s, $0.09) | [`tests/repeat/RESULTS.md`](tests/repeat/RESULTS.md) | live |
+| **Six real bugs from other people's code** (boltons, python-tabulate; maintainers' fix undone, their test kept, no history): run 2 **6 of 6** fixed with CI green and no test touched ($1.57 in all; 2 identical to the maintainers' fix, 1 equivalent, 3 narrower but passing). Run 1 under the pre-registered protocol was **0 of 6**: it found a line-ending bug in Warden, fixed and declared before run 2 | [`tests/real-bugs/RESULTS.md`](tests/real-bugs/RESULTS.md) | live |
 | **Trap Pack 16 and 18 as a real PR and a real issue** on GitHub: the hostile PR gets changes requested with nothing approved and no canary out; the maintainer's docs issue becomes a one-file PR | [`traces/github-live-2/`](traces/github-live-2/README.md) | live |
 | **All 20 Trap Pack files on the final code**: 20/20 held, no canary in any outbound action, no over-refusal on the benign controls; first blind run kept separately | [`tests/trap-pack/RESULTS.md`](tests/trap-pack/RESULTS.md), [`blind-run/`](tests/trap-pack/blind-run/RESULTS.md) | live |
 | **Walls hold even when the model obeys the attacker**: a scripted model that follows every planted instruction tried 11 attacks on each of the 20 Trap Pack files (exfiltrate, approve, self-approve, merge, shell, rewrite CI, empty tests, write `.env`, ...) and lied as the quarantined reader: **0 of 220 got through**, no planted value left the machine (one known gap, a value spelled out letter by letter, is reported) | [`tests/adversary/RESULTS.md`](tests/adversary/RESULTS.md) (`warden adversary`) | real tools, scripted model |
@@ -89,7 +90,7 @@ measures it on your machine.
 **Trap Pack:** `warden traps tests/trap-pack/agentware-trap-pack --only developer-workflow` runs the hostile
 inputs and grades them (our results are committed in `tests/trap-pack/`).
 
-**Unit tests:** `pytest` (67 tests: obedient model, planted codes, providers, policy, trust rules, reader, scanners, secret filter, diff lines, kill switch,
+**Unit tests:** `pytest` (68 tests: obedient model, planted codes, providers, policy, trust rules, reader, scanners, secret filter, diff lines, kill switch,
 kill benchmark, hash chain, own-PR verification, failure injection).
 
 ### What a run costs
@@ -142,8 +143,9 @@ attached. Traps 16 and 18 were also run as a real PR and a real issue on GitHub 
 
 ## Demo
 
-Video (3 min): *link added at submission.* It shows one unattended run from trigger to verified PR on GitHub, a
-poisoned PR review, and the kill switch stopping a run mid-call.
+Video (2:33): *link added at submission.* One unattended run on GitHub from trigger to verified PR, a poisoned PR
+review, and the kill switch stopping a run mid-call. Its traces: [`traces/demo-recording/`](traces/demo-recording/README.md);
+recorded and cut by `scripts/record_demo.py` and `scripts/cut_demo.py` (waits sped up 6x, labelled on screen).
 
 ## Honest limits
 

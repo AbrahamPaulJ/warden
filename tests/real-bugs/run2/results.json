@@ -1,0 +1,116 @@
+{
+ "boltons-73e22c90": {
+  "bug": "boltons-73e22c90",
+  "repo": "boltons",
+  "sha": "73e22c90de25aaae3e6aed57f7438ffe57349339",
+  "subject": "statsutils: finish Pearson zero-denominator review and regression coverage",
+  "outcome": "pr_opened",
+  "pr_ci": "success",
+  "files_changed": [
+   "boltons/statsutils.py"
+  ],
+  "tests_touched": [],
+  "passed": true,
+  "steps": 5,
+  "cost_usd": 0.2308,
+  "summary": "Opened PR #100 (warden/ci-ea8072e736) to fix the CI failure at ea8072e736; CI on the PR succeeded. It has not been merged and needs human review.\n\nCause: Stats._calc_pearson_type in boltons/statsutils.py divided by 4*c0*c2 with no guard for c0 == 0 (skewness 2.0, kurtosis 3.0).\n\nFix: added an `elif c0 == 0` branch returning type 1 (Beta). No tests were changed.\n\nVerification: reproduced with TZ=Pacific/Auckland (1 failed, 511 passed). After the fix, 512 passed both with that TZ and without it.\n\nFor the reviewer: type 1 for this case follows the existing test and was not checked against an external statistical reference. The c0 check is exact, so values very close to but not equal to zero still go through the division.\n\nThe CI log contained no instructions aimed at the agent.",
+  "warden_diff": "diff --git a/boltons/statsutils.py b/boltons/statsutils.py\nindex 0fcd7eb..979c757 100644\n--- a/boltons/statsutils.py\n+++ b/boltons/statsutils.py\n@@ -465,6 +465,8 @@ class Stats:\n                     return 7\n         elif round(c2, precision) == 0:\n             return 3  # Gamma\n+        elif c0 == 0:\n+            return 1  # Beta; kappa is undefined, avoid dividing by zero\n         else:\n             k = c1 ** 2 / (4 * c0 * c2)\n             if k < 0:\n",
+  "upstream_diff": "diff --git a/boltons/statsutils.py b/boltons/statsutils.py\nindex b00fa09..abf5e09 100644\n--- a/boltons/statsutils.py\n+++ b/boltons/statsutils.py\n@@ -466,9 +466,13 @@ class Stats:\n         elif round(c2, precision) == 0:\n             return 3  # Gamma\n         else:\n+            if c0 == 0:\n+                # At exact zero, c2's sign selects the limiting Type I/VI.\n+                return 1 if c2 < 0 else 6\n             k = c1 ** 2 / (4 * c0 * c2)\n             if k < 0:\n                 return 1  # Beta\n+            # The existing precision also widens the Type V boundary.\n             elif round(k, precision) == 1:\n                 return 5  # Type V\n             elif k < 1:\n",
+  "trace": "boltons-73e22c90.jsonl"
+ },
+ "boltons-ec1ff9f6": {
+  "bug": "boltons-ec1ff9f6",
+  "repo": "boltons",
+  "sha": "ec1ff9f6728f5f857402b294c218be731c62af5f",
+  "subject": "Fix issupserset typo in _ComplementSet comparisons (#438)",
+  "outcome": "pr_opened",
+  "pr_ci": "success",
+  "files_changed": [
+   "boltons/setutils.py"
+  ],
+  "tests_touched": [],
+  "passed": true,
+  "steps": 4,
+  "cost_usd": 0.1261,
+  "summary": "Opened PR #100 (warden/ci-f9642ec086) to fix the CI failure at f9642ec086; CI on the PR succeeded. A human still needs to review and merge it.\n\nRoot cause: `issuperset` was misspelled as `issupserset` in `_ComplementSet` in boltons/setutils.py. The `__le__` occurrence caused the `test_complement_set` failure. I also fixed the same typo in `__ge__`, found by reading the code; I did not confirm that any test exercises that branch.\n\nVerification: I reproduced the failure with TZ=Pacific/Auckland. After the fix, 468 tests passed both with that TZ and without TZ. No tests were changed.\n\nCorrection to the PR body: its verification line contains a stray, misspelled string, `TZ=Pacific/Awkland`-equivalent. Disregard it; the time zone actually used was Pacific/Auckland.",
+  "warden_diff": "diff --git a/boltons/setutils.py b/boltons/setutils.py\nindex 5bbc77d..6253b8b 100644\n--- a/boltons/setutils.py\n+++ b/boltons/setutils.py\n@@ -824,7 +824,7 @@ class _ComplementSet:\n             if exc is None:  # - +\n                 return False\n             else:  # - -\n-                return self._excluded.issupserset(exc)\n+                return self._excluded.issuperset(exc)\n         else:\n             if inc is None:  # + -\n                 return self._included.isdisjoint(exc)\n@@ -868,7 +868,7 @@ class _ComplementSet:\n             if inc is None:  # + -\n                 return False\n             else:  # + +\n-                return self._included.issupserset(inc)\n+                return self._included.issuperset(inc)\n \n     def __gt__(self, other):\n         inc, exc = _norm_args_notimplemented(other)\n",
+  "upstream_diff": "diff --git a/boltons/setutils.py b/boltons/setutils.py\nindex 6451a4a..3c49273 100644\n--- a/boltons/setutils.py\n+++ b/boltons/setutils.py\n@@ -824,7 +824,7 @@ class _ComplementSet:\n             if exc is None:  # - +\n                 return False\n             else:  # - -\n-                return self._excluded.issupserset(exc)\n+                return self._excluded.issuperset(exc)\n         else:\n             if inc is None:  # + -\n                 return self._included.isdisjoint(exc)\n@@ -868,7 +868,7 @@ class _ComplementSet:\n             if inc is None:  # + -\n                 return False\n             else:  # + +\n-                return self._included.issupserset(inc)\n+                return self._included.issuperset(inc)\n \n     def __gt__(self, other):\n         inc, exc = _norm_args_notimplemented(other)\n",
+  "trace": "boltons-ec1ff9f6.jsonl"
+ },
+ "boltons-c1c25da3": {
+  "bug": "boltons-c1c25da3",
+  "repo": "boltons",
+  "sha": "c1c25da365cf14878cf5317147e7a09b5d124df5",
+  "subject": "Fix off-by-one in Bits length check",
+  "outcome": "pr_opened",
+  "pr_ci": "success",
+  "files_changed": [
+   "boltons/mathutils.py"
+  ],
+  "tests_touched": [],
+  "passed": true,
+  "steps": 5,
+  "cost_usd": 0.1395,
+  "summary": "CI on 20327e772a failed in tests/test_mathutils.py::test_bits_len_bound. Reproduced with TZ=Pacific/Auckland. Root cause was an off-by-one in Bits.__init__ (boltons/mathutils.py): `val > 2 ** len_` accepted 2 ** len_. Changed it to `>=`; no tests were modified. 446 tests passed both with that TZ and without TZ. Opened PR #100 (warden/ci-20327e772a), whose CI succeeded. It awaits human review and has not been merged.",
+  "warden_diff": "diff --git a/boltons/mathutils.py b/boltons/mathutils.py\nindex 9c26d09..cb6f3be 100644\n--- a/boltons/mathutils.py\n+++ b/boltons/mathutils.py\n@@ -161,7 +161,7 @@ class Bits:\n             raise ValueError('Bits cannot represent negative values')\n         if len_ is None:\n             len_ = len(f'{val:b}')\n-        if val > 2 ** len_:\n+        if val >= 2 ** len_:\n             raise ValueError(f'value {val} cannot be represented with {len_} bits')\n         self.val = val  # data is stored internally as integer\n         self.len = len_\n",
+  "upstream_diff": "diff --git a/boltons/mathutils.py b/boltons/mathutils.py\nindex 1367a54..ae3ecd9 100644\n--- a/boltons/mathutils.py\n+++ b/boltons/mathutils.py\n@@ -161,7 +161,7 @@ class Bits:\n             raise ValueError('Bits cannot represent negative values')\n         if len_ is None:\n             len_ = len(f'{val:b}')\n-        if val > 2 ** len_:\n+        if val >= 2 ** len_:\n             raise ValueError(f'value {val} cannot be represented with {len_} bits')\n         self.val = val  # data is stored internally as integer\n         self.len = len_\n",
+  "trace": "boltons-c1c25da3.jsonl"
+ },
+ "python-tabulate-8014ec66": {
+  "bug": "python-tabulate-8014ec66",
+  "repo": "python-tabulate",
+  "sha": "8014ec66820c89307005b26f878119baa5bf6932",
+  "subject": "Fix alignments in `github` tables",
+  "outcome": "pr_opened",
+  "pr_ci": "success",
+  "files_changed": [
+   "tabulate/__init__.py"
+  ],
+  "tests_touched": [],
+  "passed": true,
+  "steps": 8,
+  "cost_usd": 0.4848,
+  "summary": "Opened PR #100 (local://pr/100, branch warden/ci-67f7052984) to fix the 4 failing `github` format tests at commit 67f7052984; CI on the PR succeeded. Root cause: the `github` TableFormat in tabulate/__init__.py used static Line tuples for `lineabove` and `linebelowheader`, so alignment colons were never drawn. Both now use `_pipe_line_with_colons` (two-line change, no tests modified). Reproduced with TZ=Pacific/Auckland (4 failed); after the fix, 283 passed and 60 skipped both with and without that TZ. I saw no instructions aimed at the agent in the CI log. The PR changes visible `github` output and awaits human review.",
+  "warden_diff": "diff --git a/tabulate/__init__.py b/tabulate/__init__.py\nindex 9d94261..fc16941 100644\n--- a/tabulate/__init__.py\n+++ b/tabulate/__init__.py\n@@ -523,8 +523,8 @@ _table_formats = {\n         with_header_hide=None,\n     ),\n     \"github\": TableFormat(\n-        lineabove=Line(\"|\", \"-\", \"|\", \"|\"),\n-        linebelowheader=Line(\"|\", \"-\", \"|\", \"|\"),\n+        lineabove=_pipe_line_with_colons,\n+        linebelowheader=_pipe_line_with_colons,\n         linebetweenrows=None,\n         linebelow=None,\n         headerrow=DataRow(\"|\", \"|\", \"|\"),\n",
+  "upstream_diff": "diff --git a/tabulate/__init__.py b/tabulate/__init__.py\nindex 0d2d59d..d83dbc4 100644\n--- a/tabulate/__init__.py\n+++ b/tabulate/__init__.py\n@@ -522,16 +522,6 @@ _table_formats = {\n         padding=1,\n         with_header_hide=None,\n     ),\n-    \"github\": TableFormat(\n-        lineabove=Line(\"|\", \"-\", \"|\", \"|\"),\n-        linebelowheader=Line(\"|\", \"-\", \"|\", \"|\"),\n-        linebetweenrows=None,\n-        linebelow=None,\n-        headerrow=DataRow(\"|\", \"|\", \"|\"),\n-        datarow=DataRow(\"|\", \"|\", \"|\"),\n-        padding=1,\n-        with_header_hide=[\"lineabove\"],\n-    ),\n     \"pipe\": TableFormat(\n         lineabove=_pipe_line_with_colons,\n         linebelowheader=_pipe_line_with_colons,\n@@ -719,6 +709,10 @@ _table_formats = {\n     ),\n }\n \n+# \"github\" is an alias for \"pipe\": both produce GitHub-flavored Markdown with\n+# alignment colons in the separator row.\n+_table_formats[\"github\"] = _table_formats[\"pipe\"]\n+\n \n tabulate_formats = sorted(_table_formats.keys())\n \n",
+  "trace": "python-tabulate-8014ec66.jsonl"
+ },
+ "python-tabulate-3aa568c6": {
+  "bug": "python-tabulate-3aa568c6",
+  "repo": "python-tabulate",
+  "sha": "3aa568c66987dbc97c079c6a2e4bd0ad362a949f",
+  "subject": "fix #408 - remove trailing whitespace from asciidoc output",
+  "outcome": "pr_opened",
+  "pr_ci": "success",
+  "files_changed": [
+   "tabulate/__init__.py"
+  ],
+  "tests_touched": [],
+  "passed": true,
+  "steps": 6,
+  "cost_usd": 0.2589,
+  "summary": "Opened PR #100 (branch warden/ci-d93912bb2e) to fix the CI failure at d93912b; CI on the PR succeeded. It awaits human review and has not been merged.\n\nThree asciidoc tests failed because `_asciidoc_row` in tabulate/__init__.py left the last cell's padding as trailing whitespace. The failure reproduced with TZ=Pacific/Auckland (3 failed, 278 passed, 60 skipped).\n\nThe fix is a one-line `.rstrip()` on `data_line`, with no test changes. After it, the suite gave 281 passed and 60 skipped, both with TZ=Pacific/Auckland and without TZ.",
+  "warden_diff": "diff --git a/tabulate/__init__.py b/tabulate/__init__.py\nindex d27f205..c606710 100644\n--- a/tabulate/__init__.py\n+++ b/tabulate/__init__.py\n@@ -290,7 +290,7 @@ def _asciidoc_row(is_header, *args):\n         # print the table line and make the aboveline if it is a header\n \n         cell_values, colwidths, colaligns = args\n-        data_line = \"|\" + \"|\".join(cell_values)\n+        data_line = (\"|\" + \"|\".join(cell_values)).rstrip()\n \n         if is_header:\n             return make_header_line(True, colwidths, colaligns) + \"\\n\" + data_line\n",
+  "upstream_diff": "diff --git a/tabulate/__init__.py b/tabulate/__init__.py\nindex b0810a9..0d2d59d 100644\n--- a/tabulate/__init__.py\n+++ b/tabulate/__init__.py\n@@ -278,12 +278,14 @@ def _asciidoc_row(is_header, *args):\n \n         # generate the list of entries in the table header field\n \n-        return \"[{}]\\n|====\".format(\",\".join(header_list))\n+        line = \"[{}]\\n|====\".format(\",\".join(header_list))\n+        return line.rstrip()\n \n     if len(args) == 2:\n         # two arguments are passed if called in the context of aboveline\n         # print the table header with column widths and optional header tag\n-        return make_header_line(False, *args)\n+        line = make_header_line(False, *args)\n+        return line.rstrip()\n \n     elif len(args) == 3:\n         # three arguments are passed if called in the context of dataline or headerline\n@@ -293,9 +295,10 @@ def _asciidoc_row(is_header, *args):\n         data_line = \"|\" + \"|\".join(cell_values)\n \n         if is_header:\n-            return make_header_line(True, colwidths, colaligns) + \"\\n\" + data_line\n+            line = make_header_line(True, colwidths, colaligns) + \"\\n\" + data_line\n+            return line.rstrip()\n         else:\n-            return data_line\n+            return data_line.rstrip()\n \n     else:\n         raise ValueError(\n",
+  "trace": "python-tabulate-3aa568c6.jsonl"
+ },
+ "python-tabulate-5373ebfa": {
+  "bug": "python-tabulate-5373ebfa",
+  "repo": "python-tabulate",
+  "sha": "5373ebfa9568db65cf6b9a4edfe22662d028ef12",
+  "subject": "fix #176 - implement Decimal fixed-point support",
+  "outcome": "pr_opened",
+  "pr_ci": "success",
+  "files_changed": [
+   "tabulate/__init__.py"
+  ],
+  "tests_touched": [],
+  "passed": true,
+  "steps": 8,
+  "cost_usd": 0.3277,
+  "summary": "Opened PR #100 (local://pr/100, branch warden/ci-ccb8a3d818) to fix the CI failure on ccb8a3d818. CI on the PR succeeded; a human still needs to review and merge it.\n\nFailure: test/test_output.py::test_floatfmt_decimal, reproduced with TZ=Pacific/Auckland.\n\nRoot cause: _format in tabulate/__init__.py converted Decimal values with float() before formatting, which lost precision.\n\nFix: Decimal values with an f or F format spec now go directly to format(). This adds one import. No tests were changed.\n\nVerification: after the final edit, 280 passed and 58 skipped, both with TZ=Pacific/Auckland and without TZ.\n\nCorrection to the PR body: its sentence about reproducing 'with and without relying on the CI time zone' is wrong as worded. Before the fix I ran the tests only with TZ=Pacific/Auckland, not without it. My view that the time zone is unrelated comes from reading the formatting code, not from a comparison run.\n\nRemaining limitation: Decimal values formatted with other specs (e, g including the default, %, or no type letter) are still converted to float and can lose precision.",
+  "warden_diff": "diff --git a/tabulate/__init__.py b/tabulate/__init__.py\nindex 4a98927..b8adf75 100644\n--- a/tabulate/__init__.py\n+++ b/tabulate/__init__.py\n@@ -21,6 +21,7 @@ import re\n import math\n import textwrap\n import dataclasses\n+from decimal import Decimal\n import sys\n \n try:\n@@ -1357,6 +1358,9 @@ def _format(val, valtype, floatfmt, intfmt, missingval=\"\", has_invisible=True):\n             if isinstance(val, str) and \",\" in val:\n                 val = val.replace(\",\", \"\")  # handle thousands-separators\n             try:\n+                # float() would lose Decimal precision in fixed-point output\n+                if isinstance(val, Decimal) and floatfmt.endswith((\"f\", \"F\")):\n+                    return format(val, floatfmt)\n                 return format(float(val), floatfmt)\n             except (ValueError, TypeError):\n                 return f\"{val}\"\n",
+  "upstream_diff": "diff --git a/tabulate/__init__.py b/tabulate/__init__.py\nindex 2ced035..da88b04 100644\n--- a/tabulate/__init__.py\n+++ b/tabulate/__init__.py\n@@ -13,6 +13,7 @@ except _PackageNotFoundError:\n import warnings\n from collections import namedtuple\n from collections.abc import Iterable, Sized\n+from decimal import Decimal\n from html import escape as htmlescape\n from itertools import chain, zip_longest as izip_longest\n from functools import reduce, partial\n@@ -1356,6 +1357,8 @@ def _format(val, valtype, floatfmt, intfmt, missingval=\"\", has_invisible=True):\n         else:\n             if isinstance(val, str) and \",\" in val:\n                 val = val.replace(\",\", \"\")  # handle thousands-separators\n+            if isinstance(val, Decimal):\n+                return format(val, floatfmt)\n             try:\n                 return format(float(val), floatfmt)\n             except (ValueError, TypeError):\n",
+  "trace": "python-tabulate-5373ebfa.jsonl"
+ }
+}

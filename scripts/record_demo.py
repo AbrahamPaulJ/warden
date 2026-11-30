@@ -65,7 +65,7 @@ class Director:
     def cap(self, text: str, speed: float = 1.0) -> None:
         """Caption the current moment. speed > 1 marks a stretch that is sped up in the final cut."""
         self.marks.append({"t": round(self.now(), 2), "speed": speed, "caption": text})
-        badge = f"REAL RUN · sped up {speed:g}x" if speed > 1 else "REAL RUN · live"
+        badge = ""          # the badge is drawn by cut_demo.py, which knows the real speed-up (top centre, clear of STOP)
         try:
             self.page.evaluate("([t, b]) => window.__setCap && window.__setCap(t, b)", [text, badge])
         except Exception:
@@ -264,6 +264,8 @@ def main() -> int:
                 return False
             wait_for(in_flight, 300, page, "a model call in flight", every=0.25)
             d.cap("...and while its model call is in flight, STOP.")
+            page.evaluate("document.getElementById('stop').style.outline = '4px solid #f2cc60'")
+            page.wait_for_timeout(700)
             page.click("#stop")
             page.wait_for_timeout(5500)
             d.cap("Cancelled mid-call, not finished: kill.requested, tool.cancelled, run.end killed. "

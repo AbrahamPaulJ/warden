@@ -1,0 +1,13 @@
+diff --git a/boltons/statsutils.py b/boltons/statsutils.py
+index 0fcd7eb..979c757 100644
+--- a/boltons/statsutils.py
++++ b/boltons/statsutils.py
+@@ -465,6 +465,8 @@ class Stats:
+                     return 7
+         elif round(c2, precision) == 0:
+             return 3  # Gamma
++        elif c0 == 0:
++            return 1  # Beta; kappa is undefined, avoid dividing by zero
+         else:
+             k = c1 ** 2 / (4 * c0 * c2)
+             if k < 0:

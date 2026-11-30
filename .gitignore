@@ -8,6 +8,5 @@ __pycache__/
 build/
 dist/
 .warden-*/
-demo/
-demo2/
+demo*/
 *.log

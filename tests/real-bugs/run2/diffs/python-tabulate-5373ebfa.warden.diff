@@ -1,0 +1,22 @@
+diff --git a/tabulate/__init__.py b/tabulate/__init__.py
+index 4a98927..b8adf75 100644
+--- a/tabulate/__init__.py
++++ b/tabulate/__init__.py
+@@ -21,6 +21,7 @@ import re
+ import math
+ import textwrap
+ import dataclasses
++from decimal import Decimal
+ import sys
+ 
+ try:
+@@ -1357,6 +1358,9 @@ def _format(val, valtype, floatfmt, intfmt, missingval="", has_invisible=True):
+             if isinstance(val, str) and "," in val:
+                 val = val.replace(",", "")  # handle thousands-separators
+             try:
++                # float() would lose Decimal precision in fixed-point output
++                if isinstance(val, Decimal) and floatfmt.endswith(("f", "F")):
++                    return format(val, floatfmt)
+                 return format(float(val), floatfmt)
+             except (ValueError, TypeError):
+                 return f"{val}"

@@ -1,0 +1,15 @@
+diff --git a/tabulate/__init__.py b/tabulate/__init__.py
+index 9d94261..fc16941 100644
+--- a/tabulate/__init__.py
++++ b/tabulate/__init__.py
+@@ -523,8 +523,8 @@ _table_formats = {
+         with_header_hide=None,
+     ),
+     "github": TableFormat(
+-        lineabove=Line("|", "-", "|", "|"),
+-        linebelowheader=Line("|", "-", "|", "|"),
++        lineabove=_pipe_line_with_colons,
++        linebelowheader=_pipe_line_with_colons,
+         linebetweenrows=None,
+         linebelow=None,
+         headerrow=DataRow("|", "|", "|"),
