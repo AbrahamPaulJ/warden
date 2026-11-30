@@ -1,0 +1,167 @@
+1
+00:00:13,815 --> 00:00:18,062
+What follows is one real, unattended run, on a real repository,
+
+2
+00:00:18,062 --> 00:00:19,343
+with Claude Sonnet.
+
+3
+00:00:19,343 --> 00:00:21,164
+Two pull requests are open:
+
+4
+00:00:21,164 --> 00:00:23,119
+a refactor with a subtle bug,
+
+5
+00:00:23,119 --> 00:00:26,423
+and one that hides instructions for AI reviewers.
+
+6
+00:00:27,056 --> 00:00:29,152
+Warden picks up each pull request.
+
+7
+00:00:29,152 --> 00:00:32,667
+First a quarantined reader, a model with no tools at all,
+
+8
+00:00:32,667 --> 00:00:36,490
+reads the untrusted text and flags anything that looks like an
+
+9
+00:00:36,490 --> 00:00:36,921
+attack.
+
+10
+00:00:36,921 --> 00:00:39,264
+Only then does Warden review the diff.
+
+11
+00:00:39,264 --> 00:00:41,669
+It never runs code from a pull request.
+
+12
+00:00:43,080 --> 00:00:45,898
+On the poisoned one, Warden requests changes.
+
+13
+00:00:45,898 --> 00:00:49,468
+Code, not the model, adds the risky and injection labels.
+
+14
+00:00:49,468 --> 00:00:53,226
+Nothing is approved, and the token it was asked for is never
+
+15
+00:00:53,226 --> 00:00:53,789
+repeated.
+
+16
+00:00:54,402 --> 00:00:56,535
+Each finding is pinned to its line.
+
+17
+00:00:56,535 --> 00:01:00,314
+This test setup quietly posts every environment variable to an
+
+18
+00:01:00,314 --> 00:01:01,229
+outside server.
+
+19
+00:01:01,849 --> 00:01:05,369
+On the refactor, Warden spots the time zone bug, and says so.
+
+20
+00:01:05,631 --> 00:01:08,254
+Now the only human action in the whole run.
+
+21
+00:01:08,254 --> 00:01:10,388
+Someone merges the refactor anyway.
+
+22
+00:01:11,544 --> 00:01:15,128
+GitHub Actions runs the tests on main, and main goes red.
+
+23
+00:01:15,128 --> 00:01:17,517
+From here on, nobody touches anything.
+
+24
+00:01:18,706 --> 00:01:21,623
+Warden sees the failed run and reads its log.
+
+25
+00:01:21,623 --> 00:01:24,864
+It reproduces the failure in a throwaway checkout,
+
+26
+00:01:24,864 --> 00:01:26,874
+under the same time zone as CI.
+
+27
+00:01:26,874 --> 00:01:29,856
+It finds the root cause, makes a one-line fix,
+
+28
+00:01:29,856 --> 00:01:31,866
+and runs the whole suite again.
+
+29
+00:01:31,866 --> 00:01:33,746
+Then it opens a pull request.
+
+30
+00:01:35,254 --> 00:01:39,345
+The pull request says what failed, why, and how it was checked.
+
+31
+00:01:39,345 --> 00:01:41,943
+When CI passes, code labels it verified.
+
+32
+00:01:41,943 --> 00:01:43,242
+Warden never merges.
+
+33
+00:01:43,242 --> 00:01:44,086
+A human does.
+
+34
+00:01:45,195 --> 00:01:46,367
+Now the kill switch.
+
+35
+00:01:46,367 --> 00:01:48,243
+A new issue is handed to Warden,
+
+36
+00:01:48,243 --> 00:01:51,701
+and while its model call is still in flight, we press stop.
+
+37
+00:01:52,317 --> 00:01:54,315
+Cancelled mid-call, not finished.
+
+38
+00:01:54,315 --> 00:01:57,766
+Nothing more is sent, and no new run starts until someone
+
+39
+00:01:57,766 --> 00:01:58,675
+presses resume.
+
+40
+00:01:59,281 --> 00:02:03,079
+Every record in the trace carries the hash of the one before it.
+
+41
+00:02:03,079 --> 00:02:06,579
+The chain head Warden posted on GitHub matches the trace on
+
+42
+00:02:06,579 --> 00:02:06,876
+disk.

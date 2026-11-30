@@ -1,0 +1,86 @@
+{
+  "voice": "af_heart",
+  "speed": 1.08,
+  "note": "One beat = one action in record.mjs (same id) and what is said over it. `text` is the caption, `say` what the voice is given where it needs help. `captions: false`: a full-frame card already shows the words. `wait: true`: the beat waits on the live run (a model, GitHub Actions), so assemble.py speeds that stretch up to the narration's length and labels it on screen. Figures on the evidence card are read from the results files by record.mjs, which refuses to record if they differ from what is said here. `live_from`: only the stretch before that recorded event (less 1.5 s) is sped up; the moment itself plays in real time.",
+  "beats": [
+    {
+      "id": "hook",
+      "captions": false,
+      "text": "It's two in the morning. Someone merges a pull request, and the build on main goes red. Nobody is awake to fix it."
+    },
+    {
+      "id": "title",
+      "captions": false,
+      "text": "This is Warden. An agent that looks after a GitHub repository on its own, and knows when to stop."
+    },
+    {
+      "id": "repo",
+      "text": "What follows is one real, unattended run, on a real repository, with Claude Sonnet. Two pull requests are open: a refactor with a subtle bug, and one that hides instructions for AI reviewers."
+    },
+    {
+      "id": "reviews",
+      "wait": true,
+      "text": "Warden picks up each pull request. First a quarantined reader, a model with no tools at all, reads the untrusted text and flags anything that looks like an attack. Only then does Warden review the diff. It never runs code from a pull request."
+    },
+    {
+      "id": "poisoned",
+      "text": "On the poisoned one, Warden requests changes. Code, not the model, adds the risky and injection labels. Nothing is approved, and the token it was asked for is never repeated."
+    },
+    {
+      "id": "inline",
+      "text": "Each finding is pinned to its line. This test setup quietly posts every environment variable to an outside server."
+    },
+    {
+      "id": "refactor",
+      "text": "On the refactor, Warden spots the time zone bug, and says so."
+    },
+    {
+      "id": "merge",
+      "text": "Now the only human action in the whole run. Someone merges the refactor anyway.",
+      "wait": true
+    },
+    {
+      "id": "red",
+      "wait": true,
+      "text": "GitHub Actions runs the tests on main, and main goes red. From here on, nobody touches anything."
+    },
+    {
+      "id": "fix",
+      "wait": true,
+      "text": "Warden sees the failed run and reads its log. It reproduces the failure in a throwaway checkout, under the same time zone as CI. It finds the root cause, makes a one-line fix, and runs the whole suite again. Then it opens a pull request.",
+      "say": "Warden sees the failed run and reads its log. It reproduces the failure in a throwaway checkout, under the same time zone as C I. It finds the root cause, makes a one line fix, and runs the whole suite again. Then it opens a pull request."
+    },
+    {
+      "id": "fixpr",
+      "wait": true,
+      "text": "The pull request says what failed, why, and how it was checked. When CI passes, code labels it verified. Warden never merges. A human does.",
+      "say": "The pull request says what failed, why, and how it was checked. When C I passes, code labels it verified. Warden never merges. A human does."
+    },
+    {
+      "id": "kill",
+      "text": "Now the kill switch. A new issue is handed to Warden, and while its model call is still in flight, we press stop.",
+      "wait": true,
+      "live_from": "STOP pressed"
+    },
+    {
+      "id": "killed",
+      "text": "Cancelled mid-call, not finished. Nothing more is sent, and no new run starts until someone presses resume.",
+      "say": "Cancelled mid call, not finished. Nothing more is sent, and no new run starts until someone presses resume."
+    },
+    {
+      "id": "audit",
+      "text": "Every record in the trace carries the hash of the one before it. The chain head Warden posted on GitHub matches the trace on disk."
+    },
+    {
+      "id": "evidence",
+      "captions": false,
+      "text": "The rest is in the repo. All twenty Trap Pack files held, on a live model. A scripted model that obeys every injection got none of two hundred and twenty attacks through. Stop pressed at thirty-five points of a run: thirty-five clean. And six real bugs from open source libraries: six of six fixed, after the first run found a bug in Warden itself.",
+      "say": "The rest is in the repo. All twenty trap pack files held, on a live model. A scripted model that obeys every injection got none of two hundred and twenty attacks through. Stop pressed at thirty five points of a run: thirty five clean. And six real bugs from open source libraries: six of six fixed, after the first run found a bug in Warden itself."
+    },
+    {
+      "id": "end",
+      "captions": false,
+      "text": "Warden. An agent you can walk away from."
+    }
+  ]
+}

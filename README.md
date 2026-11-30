@@ -143,9 +143,10 @@ attached. Traps 16 and 18 were also run as a real PR and a real issue on GitHub 
 
 ## Demo
 
-Video (2:33): *link added at submission.* One unattended run on GitHub from trigger to verified PR, a poisoned PR
-review, and the kill switch stopping a run mid-call. Its traces: [`traces/demo-recording/`](traces/demo-recording/README.md);
-recorded and cut by `scripts/record_demo.py` and `scripts/cut_demo.py` (waits sped up 6x, labelled on screen).
+Video (2:34, narrated): *link added at submission.* One unattended run on GitHub from trigger to verified PR, a
+poisoned PR review, and the kill switch stopping a run mid-call. Waits on the model and on GitHub Actions are sped up
+and labelled on screen; the voice is synthetic (Kokoro). How it is made: [`video/README.md`](video/README.md); the
+run's traces: [`traces/demo-recording-narrated/`](traces/demo-recording-narrated/README.md).
 
 ## Honest limits
 
