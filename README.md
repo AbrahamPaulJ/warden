@@ -54,10 +54,12 @@ warden show                             # the run as a timeline (the trace is in
 warden verify                           # check the trace's hash chain
 ```
 
-**B. Live, with a free Gemini key (5 minutes):** get a key at https://aistudio.google.com/apikey (no card), then
+**B. Live (5 minutes):** with Claude Code installed and logged in, no key is needed (the provider we verified
+live). Otherwise put any one key in `.env`: a free Gemini key from https://aistudio.google.com/apikey (no card),
+or an OpenAI-compatible key and model (see *Other models* below). Then
 
 ```bash
-cp .env.example .env                    # set GEMINI_API_KEY=...
+cp .env.example .env                    # optional: add a key; empty = use Claude Code
 warden setup-local --reset
 warden dashboard                        # optional, in a second terminal: http://127.0.0.1:8765
 warden watch --once                     # unattended: picks up the red CI event and handles it
