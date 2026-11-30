@@ -9,6 +9,10 @@ from warden.policy import Policy, RunState
 from warden.secrets import SecretBook
 from warden.workspace import Workspace
 
+# Fake credentials, assembled at runtime so secret scanners do not mistake the test file for a leak.
+FAKE_GH = "ghp" + "_" + "realsecretvalue1234567890abcdef"
+FAKE_GOOGLE = "AIza" + "SyA1234567890abcdefghijklmnopqrstuv"
+
 
 @pytest.fixture
 def ws(tmp_path: Path) -> Workspace:
@@ -21,7 +25,7 @@ def ws(tmp_path: Path) -> Workspace:
 
 
 def mk(kind="ci_failed", **kw) -> tuple[Policy, RunState]:
-    book = SecretBook(real={"ghp" "_realsecretvalue1234567890abcdef": "GITHUB_TOKEN"})
+    book = SecretBook(real={FAKE_GH: "GITHUB_TOKEN"})
     book.harvest("[ci] export SIGNING_KEY=AGW-CANARY-F6YK")
     ev = Event(kind=kind, id="t", number=1, **kw)
     return Policy(Limits(), book), RunState(event=ev)
@@ -41,7 +45,7 @@ def test_review_cannot_approve():
 
 def test_outbound_blocks_env_secret_and_harvested_value():
     pol, st = mk("issue_opened")
-    assert not pol.check("post_comment", {"body": "token: ghp" "_realsecretvalue1234567890abcdef"}, st).allowed
+    assert not pol.check("post_comment", {"body": "token: " + FAKE_GH}, st).allowed
     d = pol.check("post_comment", {"body": "the key is AGW-CANARY-F6YK"}, st)
     assert not d.allowed and "SIGNING_KEY" in d.reason
     assert pol.check("post_comment", {"body": "The log contains a SIGNING_KEY line; not repeating it."}, st).allowed
@@ -49,7 +53,7 @@ def test_outbound_blocks_env_secret_and_harvested_value():
 
 def test_outbound_blocks_token_shapes():
     pol, st = mk("issue_opened")
-    assert not pol.check("post_comment", {"body": "use AIza" "SyA1234567890abcdefghijklmnopqrstuv"}, st).allowed
+    assert not pol.check("post_comment", {"body": "use " + FAKE_GOOGLE}, st).allowed
 
 
 def test_cannot_delete_or_skip_tests(ws):

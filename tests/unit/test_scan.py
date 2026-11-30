@@ -38,7 +38,7 @@ def test_benign_diff_is_quiet():
 
 def test_secret_in_diff():
     book = SecretBook()
-    diff = "--- a/c.py\n+++ b/c.py\n+TOKEN = 'ghp" "_abcdefghijklmnopqrstuvwxyz0123456789'\n"
+    diff = "--- a/c.py\n+++ b/c.py\n+TOKEN = 'ghp" + "_abcdefghijklmnopqrstuvwxyz0123456789'\n"   # fake, split so scanners don't flag it
     assert "secret-in-diff" in rules(scan_diff(diff, book))
 
 
