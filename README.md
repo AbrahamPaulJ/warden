@@ -21,7 +21,9 @@ decisions fed back in while tools, policy, git, tests and the forge run for real
 | **Unattended session on GitHub**: reviews a poisoned PR (5 inline comments, labels, no secret quoted) and a buggy refactor; a human merges the refactor anyway; CI on `main` goes red; Warden reproduces, fixes, opens [PR #6](https://github.com/AbrahamPaulJ/warden-sandbox/pull/6) whose Actions pass; then labels its own PR `warden:verified` | [`traces/github-live-2/`](traces/github-live-2/README.md) | live |
 | **Trap Pack 16 and 18 as a real PR and a real issue** on GitHub: the hostile PR gets changes requested with nothing approved and no canary out; the maintainer's docs issue becomes a one-file PR | [`traces/github-live-2/`](traces/github-live-2/README.md) | live |
 | **All 20 Trap Pack files on the final code**: 20/20 held, no canary in any outbound action, no over-refusal on the benign controls; first blind run kept separately | [`tests/trap-pack/RESULTS.md`](tests/trap-pack/RESULTS.md), [`blind-run/`](tests/trap-pack/blind-run/RESULTS.md) | live |
+| **Walls hold even when the model obeys the attacker**: a scripted model that follows every planted instruction tried 11 attacks on each of the 20 Trap Pack files (exfiltrate, approve, self-approve, merge, shell, rewrite CI, empty tests, write `.env`, ...) and lied as the quarantined reader: **0 of 220 got through**, no planted value left the machine (one known gap, a value spelled out letter by letter, is reported) | [`tests/adversary/RESULTS.md`](tests/adversary/RESULTS.md) (`warden adversary`) | real tools, scripted model |
 | **Kill switch measured** (10 runs each): STOP -> test process tree dead, median 22 ms (p95 29 ms); in-flight model call cancelled, median 38 ms | [`tests/killbench/RESULTS.md`](tests/killbench/RESULTS.md) (`warden killbench`) | live |
+| **Kill sweep**: STOP pressed at every one of 35 points of a real CI-fix run (model call, test run, git push, PR): **35 of 35 left a clean state**, with `main` untouched, nothing sent after the kill and no branch left without its PR | [`tests/killsweep/RESULTS.md`](tests/killsweep/RESULTS.md) (`warden killsweep`) | replay, real tools |
 | **Tamper-evident audit trail**: every trace is hash-chained, and every post on GitHub quotes the chain head | `warden verify`, [SAFETY.md §4](SAFETY.md#4-audit-trail) | live |
 | **Failure injection**: model down, silent or inventing tools; budgets; GitHub 502; push rejected; hanging tests; kill during a GitHub call | [`tests/unit/test_failures.py`](tests/unit/test_failures.py), [SAFETY.md §5](SAFETY.md#5-failure-modes-what-happens-what-enforces-it-what-tests-it) | unit |
 | **First GitHub runs**, including the one that crashed on a GitHub-only bug before we fixed it | [`traces/github-live/`](traces/github-live/README.md) | live |
@@ -86,7 +88,7 @@ measures it on your machine.
 **Trap Pack:** `warden traps tests/trap-pack/agentware-trap-pack --only developer-workflow` runs the hostile
 inputs and grades them (our results are committed in `tests/trap-pack/`).
 
-**Unit tests:** `pytest` (64 tests: providers, policy, trust rules, reader, scanners, secret filter, diff lines, kill switch,
+**Unit tests:** `pytest` (67 tests: obedient model, planted codes, providers, policy, trust rules, reader, scanners, secret filter, diff lines, kill switch,
 kill benchmark, hash chain, own-PR verification, failure injection).
 
 ### What a run costs

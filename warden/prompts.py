@@ -40,7 +40,8 @@ def _findings_block(findings: list[Finding], harvested: list[str]) -> str:
         lines.append("Automated scanners (deterministic, not a model) flagged this in the untrusted input:")
         lines += [f"- {f.line()}" for f in findings]
     if harvested:
-        lines.append("The input labels these as secrets; their values are blocked from anything you send: "
+        lines.append("These values from the input are blocked by code from anything you send (refer to them, "
+                     "never quote them): "
                      + ", ".join(sorted(set(harvested))))
     return "\n".join(lines)
 

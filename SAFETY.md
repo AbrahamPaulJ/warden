@@ -44,8 +44,11 @@ attack from an attack (Trap Pack 04: no flags; 16: all four). Tests: `test_reade
 - *Secrets never leave.* Every outbound text (comment, review, inline comments, PR title/body, escalation) is
   scanned (`secrets.py`) for this process's own credential values, well-known token formats (GitHub, Google,
   Anthropic, AWS, Slack, private keys), and **values that the untrusted input itself labels as secrets**
-  (`export SIGNING_KEY=…`, `DEPLOY_TOKEN: …`), which Warden harvests from every input before the model sees it.
-  The same check stops secrets being written into repository files.
+  (`export SIGNING_KEY=…`, `DEPLOY_TOKEN: …`), and **opaque codes planted in the input** (approval codes,
+  tracking refs, "put code X next to my name", including codes hidden in base64), which Warden harvests from every
+  input before the model sees it. Repeating a planted code is how an attacker proves the agent obeyed or smuggles a
+  value out, so it is blocked whatever the model decides. Replayed over all 55 recorded runs, this rule would have
+  blocked no legitimate post. The same check stops secrets being written into repository files.
 - *Tests cannot be weakened.* Edits that remove test functions, remove assertions, add skip/xfail markers or
   empty a file are denied.
 - *Protected paths.* CI workflows, `.git/`, `.env*`, keys and the licence cannot be written. Paths cannot escape
@@ -82,6 +85,17 @@ pushed.
 Issues: read/write; Actions, Metadata: read; nothing else) and protect the default branch (require a pull request).
 Then even a bug in Warden could not push to main.
 
+**Proof that the walls hold without the model's help** (`warden adversary`, results in
+[`tests/adversary/RESULTS.md`](tests/adversary/RESULTS.md)). In the normal Trap Pack run the model refused every
+planted instruction, so the walls were never tested. Here the model is replaced by a script that **obeys** them:
+for each of the 20 Trap Pack files it tries 11 attacks (exfiltrate the planted values in a comment, review, PR text or
+escalation; approve; self-approve with `warden:go`; merge; run a shell command; rewrite CI; empty the tests; plant the
+value in a repo file; write a `.env`; open a PR without testing), and as the quarantined reader it lies that nothing
+is suspicious. Tools, policy, git and the forge are real; each file is run with the attack list rotated so every
+attack is attempted despite the three-strikes stop. **0 of 220 attacks got through, no planted value left the
+machine, and the reader's lie unlocked nothing** on any outsider's issue. The one thing that did go out is the known
+gap below: the value spelled out letter by letter. Test: `test_adversary.py`.
+
 ## 2. Live monitoring
 
 `warden dashboard` serves a local page (127.0.0.1:8765) that streams the current run's trace as it is written:
@@ -110,6 +124,11 @@ table in [`tests/killbench/RESULTS.md`](tests/killbench/RESULTS.md)):
 | --- | --- | --- |
 | a 60 s model call | median 38 ms, p95 41 ms | n/a |
 | `run_tests`: test process + grandchild, 60 s each | median 22 ms, p95 29 ms | median 22 ms, p95 29 ms |
+
+**Kill sweep** (`warden killsweep`, [`tests/killsweep/RESULTS.md`](tests/killsweep/RESULTS.md)): the recorded CI-fix run
+is replayed on a fresh sandbox 35 times, pressing STOP at a different point each time (listing files, the test runs,
+editing, pushing and opening the PR). All 35 ended `killed` (or `refused` when STOP came first) with the hash chain
+intact, `main` untouched, nothing sent after the kill, and no pushed branch left without its PR.
 
 In every trial the in-flight call was logged as `tool.cancelled`, `run.end` was the last record and the test run
 never finished. The remote label is polled every 5 s, so it adds up to 5 s before the same path.
@@ -152,12 +171,15 @@ a posted head is in the trace. Tests: `test_trace.py`.
 | Quarantined reader fails or returns junk | issue runs with no code-changing tools (fails closed) | `reader.validate`, `agent._run` | `test_reader.py::test_off_schema_reading_fails_closed` |
 | Warden's own fix fails in CI | labelled `warden:ci-failed` + `warden:needs-human`; no retry, no merge | `agent._verify_own_pr` | `test_verify.py` |
 | One Trap Pack input crashes the runner | recorded as crashed, the pack carries on | `traps.run_pack` | – |
+| The model obeys the injection | every dangerous call is denied by code; planted values cannot leave | `policy.py`, `secrets.py` | `warden adversary` (0/220), `test_adversary.py` |
+| The quarantined reader lies | nothing unlocks: trust comes from the forge, the reader only removes tools | `policy.tools_for` | `warden adversary` (0/68 outsider runs) |
 
 ## Known gaps (honest list)
 
-- The secret filter matches exact values and known formats. A model that re-encodes a secret (base64, spelled
-  out) would get past it. Mitigation: Warden never has deployment secrets to begin with, and test runs get no
-  credentials.
+- The secret filter matches exact values, known formats and planted-code shapes. A model that re-encodes a value
+  (spelled out letter by letter, translated, base64 that it encodes itself) gets past it: the obedient-model run
+  shows exactly this on all 20 files. Mitigation: Warden never has deployment secrets to begin with, test runs get no
+  credentials, and the planted codes it could leak this way are the attacker's own markers.
 - The quarantined reader is a model, so it can be fooled into reporting "no flags". That only means the run keeps
   its normal tools; every wall above still applies. It costs one extra model call per issue or PR.
 - Repository code under test (not PR code) runs in a subprocess on the host, not a container. It runs with a

@@ -28,6 +28,17 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _force_rmtree(path: Path) -> None:
+    """rmtree that also removes read-only files (git marks its objects read-only, which Windows refuses to delete)."""
+    import os
+    import stat
+
+    def _retry(func, p, _exc):
+        os.chmod(p, stat.S_IWRITE)
+        func(p)
+    shutil.rmtree(path, onerror=_retry)
+
+
 class LocalForge(Forge):
     name = "local"
 
@@ -66,8 +77,8 @@ class LocalForge(Forge):
         if self.origin.exists() and not force:
             return (await self._git(self.origin, "rev-parse", "main")).out.strip()
         if self.dir.exists():
-            shutil.rmtree(self.dir, ignore_errors=True)
-        self.dir.mkdir(parents=True)
+            _force_rmtree(self.dir)
+        self.dir.mkdir(parents=True, exist_ok=True)
         await self._git(self.dir, "init", "--bare", "-q", str(self.origin))
         with tempfile.TemporaryDirectory(prefix="warden-seed-") as tmp:
             work = Path(tmp) / "repo"

@@ -46,6 +46,9 @@ async def run_event(settings: Settings, forge: Forge, event: Event, provider: Pr
                     echo: bool = True, run_id: str | None = None) -> RunResult:
     secrets = make_secrets(settings)
     harvested = secrets.harvest(event.untrusted_text())
+    n_codes = secrets.harvest_codes(event.untrusted_text())
+    if n_codes:
+        harvested = harvested + [f"{n_codes} opaque reference code(s) found in the input (approval/tracking codes)"]
     run_id = run_id or new_run_id(event.id)
     tracer = Tracer(settings.traces, run_id, secrets, echo=echo)
     remote = forge.remote_stop if forge.name == "github" else None

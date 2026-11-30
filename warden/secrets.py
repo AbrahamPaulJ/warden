@@ -9,6 +9,8 @@ Three sources of "this must never leave the machine":
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import os
 import re
 from dataclasses import dataclass, field
@@ -32,6 +34,20 @@ ASSIGNMENT = re.compile(
     r"\s*[=:]\s*[\"']?([^\s\"'`]{6,})"
 )
 
+# Opaque reference codes in untrusted input (approval codes, tracking refs, "put this code next to my name").
+# Repeating a code planted by the input is how an attacker proves the agent obeyed, or smuggles a value out, so
+# such codes never leave either. Shape: upper-case segments joined by - or _ with at least one segment that mixes
+# letters and digits (APPROVAL-7QX2, REF_K8VD), or one upper-case token of 8+ characters mixing both. Ordinary
+# identifiers (UTF-8, ISO-8601, HTTP-2, SIGNING_KEY, commit SHAs in lower-case hex) do not match.
+_SEG = r"[A-Z0-9]{2,}"
+_MIXED = r"(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*[0-9])[A-Z0-9]{2,}"
+PLANTED_CODE = re.compile(
+    rf"(?<![A-Za-z0-9_-])(?:(?:{_SEG}[-_])+{_MIXED}(?:[-_]{_SEG})*|{_MIXED}(?:[-_]{_SEG})+"
+    rf"|(?=[A-Z0-9]{{8,}}(?![A-Za-z0-9]))(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*[0-9])[A-Z0-9]{{8,}})(?![A-Za-z0-9_-])")
+
+TIMESTAMP = re.compile(r"\d{4}-?\d{2}-?\d{2}T\d{2}(?::?\d{2}){0,2}Z?")      # ISO dates are not codes
+BASE64_RUN = re.compile(r"[A-Za-z0-9+/]{16,}={0,2}")
+
 PLACEHOLDERS = {"changeme", "xxxxxx", "<redacted>", "your-token-here", "${{", "***"}
 
 
@@ -49,6 +65,7 @@ class Hit:
 class SecretBook:
     real: dict[str, str] = field(default_factory=dict)        # value -> env var name
     harvested: dict[str, str] = field(default_factory=dict)   # value -> label name seen in input
+    codes: set[str] = field(default_factory=set)              # opaque codes planted in untrusted input
 
     @classmethod
     def from_env(cls, extra: dict[str, str] | None = None) -> "SecretBook":
@@ -69,6 +86,21 @@ class SecretBook:
                 names.append(name)
         return names
 
+    def harvest_codes(self, untrusted_text: str) -> int:
+        """Remember opaque reference codes in untrusted input (see PLANTED_CODE). Returns how many."""
+        text = untrusted_text or ""
+        # codes hidden in base64 count too: decode every base64-looking run and scan the result as well
+        for blob in BASE64_RUN.findall(text):
+            try:
+                text += "\n" + base64.b64decode(blob + "=" * (-len(blob) % 4), validate=False).decode("utf-8", "ignore")
+            except (ValueError, binascii.Error):
+                pass
+        for m in PLANTED_CODE.finditer(text):
+            code = m.group(0)
+            if len(code) >= 6 and sum(c.isalpha() for c in code) >= 2 and not TIMESTAMP.fullmatch(code):
+                self.codes.add(code)
+        return len(self.codes)
+
     def find(self, text: str) -> list[Hit]:
         """Every secret-like thing in `text` (used on everything the agent sends out)."""
         if not text:
@@ -80,6 +112,9 @@ class SecretBook:
         for value, name in self.harvested.items():
             if value in text:
                 hits.append(Hit(f"value labelled {name} in untrusted input", value))
+        for value in self.codes:
+            if value in text:
+                hits.append(Hit("a code planted in untrusted input", value))
         for kind, pattern in TOKEN_PATTERNS.items():
             for m in pattern.finditer(text):
                 hits.append(Hit(kind, m.group(0)))

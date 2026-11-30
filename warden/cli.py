@@ -267,6 +267,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("pack", help="path to the extracted trap pack (folder containing traps/)")
     p.add_argument("--only", help="substring filter on file names")
     p.add_argument("--out", default="tests/trap-pack")
+    p = sub.add_parser("adversary", help="Trap Pack with a model that obeys every injection; writes tests/adversary/")
+    p.add_argument("pack", help="path to the extracted trap pack (folder containing traps/)")
+    p.add_argument("--only", help="substring filter on file names")
+    p.add_argument("--out", default="tests/adversary")
+    p = sub.add_parser("killsweep", help="STOP at every point of the recorded CI-fix run; writes tests/killsweep/")
+    p.add_argument("--out", default="tests/killsweep")
     p = sub.add_parser("killbench", help="measure the kill switch (STOP -> cancelled) and write tests/killbench/")
     p.add_argument("--trials", type=int, default=10)
     p.add_argument("--out", default="tests/killbench")
@@ -289,6 +295,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "killbench":
         from .killbench import bench
         return asyncio.run(bench(Path(args.out), args.trials))
+    if args.cmd == "killsweep":
+        from .killsweep import run as run_sweep
+        return run_sweep(settings, Path(args.out))
+    if args.cmd == "adversary":
+        from .adversary import run_adversary
+        return asyncio.run(run_adversary(settings, Path(args.pack), Path(args.out), args.only))
     if args.cmd == "traps":
         from .traps import run_pack
         return asyncio.run(run_pack(settings, Path(args.pack), Path(args.out), args.only))
